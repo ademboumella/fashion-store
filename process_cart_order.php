@@ -56,15 +56,14 @@ try {
         $lines[] = [$product, $item['size'], $qty];
     }
 
-    $stmt = $pdo->prepare(
+    $order_id = insert_id($pdo,
         'INSERT INTO orders (customer_name, phone, wilaya, commune, address, shipping_type, shipping_cost, products_total, total_price, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+            $data['fullname'], $data['phone'], sprintf('%02d', $wilaya_code), $data['commune'], $data['address'],
+            $data['shipping_type'], $shipping, $products_total, $products_total + $shipping, 'New',
+        ]
     );
-    $stmt->execute([
-        $data['fullname'], $data['phone'], sprintf('%02d', $wilaya_code), $data['commune'], $data['address'],
-        $data['shipping_type'], $shipping, $products_total, $products_total + $shipping, 'New',
-    ]);
-    $order_id = (int) $pdo->lastInsertId();
 
     $add_item = $pdo->prepare('INSERT INTO order_items (order_id, product_id, product_title, chosen_size, quantity, unit_price) VALUES (?, ?, ?, ?, ?, ?)');
     $dec_stock = $pdo->prepare('UPDATE product_sizes SET quantity = quantity - ? WHERE product_id = ? AND size = ?');
@@ -77,7 +76,8 @@ try {
     $pdo->commit();
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
-    flash('error', $e instanceof RuntimeException ? $e->getMessage() : 'Something went wrong. Please try again.');
+    flash('error', error_text($e));
+    error_log('process_cart_order: ' . $e->getMessage());
     $_SESSION['checkout_old'] = $data;
     redirect('cart.php');
 }

@@ -79,6 +79,14 @@ CREATE TABLE IF NOT EXISTS order_items (
     unit_price    INTEGER NOT NULL
 );
 
+-- Photos ajoutées par l'admin (gardées dans la base, pas sur le disque)
+CREATE TABLE IF NOT EXISTS photos (
+    name       TEXT PRIMARY KEY,
+    mime       TEXT NOT NULL,
+    data       BLOB NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_products_sub   ON products(sub_category_id);
 CREATE INDEX IF NOT EXISTS idx_sizes_product  ON product_sizes(product_id);
 CREATE INDEX IF NOT EXISTS idx_items_order    ON order_items(order_id);

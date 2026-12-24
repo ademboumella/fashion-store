@@ -1,42 +1,49 @@
 <?php
 require_once 'includes/bootstrap.php';
 
-// --- Filtres lus dans l'URL ---------------------------------------------
-$category = strtolower($_GET['category'] ?? 'men');
-if (!in_array($category, ['men', 'women'], true)) {
-    $category = 'men';
+// --- Catégorie et type choisis (les catégories viennent de la base : admin > Categories) ---
+$cats = load_categories($pdo);
+$wanted = cat_slug($_GET['category'] ?? '');
+$cur = null;
+foreach ($cats as $c) {
+    if (cat_slug($c['name']) === $wanted) { $cur = $c; break; }
 }
-$sub    = strtolower(trim($_GET['sub'] ?? ''));
+if (!$cur && $cats) {
+    $cur = $cats[0]; // catégorie inconnue ou absente : la première
+}
+$category = $cur ? cat_slug($cur['name']) : '';
+$cat_name = $cur['name'] ?? '';
+
+$wanted_sub = cat_slug($_GET['sub'] ?? '');
+$cur_sub = null;
+foreach ($cur['subs'] ?? [] as $s) {
+    if (cat_slug($s['name']) === $wanted_sub) { $cur_sub = $s; break; }
+}
+$sub    = $cur_sub ? cat_slug($cur_sub['name']) : '';
 $search = trim($_GET['q'] ?? '');
 $sort   = $_GET['sort'] ?? 'new';
-
-$sub_categories = ['t-shirts' => 'T-Shirts', 'pants' => 'Pants', 'shoes' => 'Shoes'];
-if ($sub !== '' && !isset($sub_categories[$sub])) {
-    $sub = '';
-}
 
 // --- Construction de la requête SQL (toujours avec des paramètres « ? ») ---
 $sql = "SELECT p.*, sc.name AS sub_name, COALESCE(SUM(ps.quantity), 0) AS total_stock
         FROM products p
         JOIN sub_categories sc ON p.sub_category_id = sc.id
-        JOIN categories c      ON sc.category_id   = c.id
         LEFT JOIN product_sizes ps ON ps.product_id = p.id
-        WHERE LOWER(c.name) = ?";
-$params = [$category];
+        WHERE sc.category_id = ?";
+$params = [$cur['id'] ?? 0];
 
-if ($sub !== '') {
-    $sql .= ' AND LOWER(sc.name) = ?';
-    $params[] = $sub;
+if ($cur_sub) {
+    $sql .= ' AND sc.id = ?';
+    $params[] = $cur_sub['id'];
 } elseif ($search === '') {
     // Page d'accueil d'une catégorie : produits mis en avant
     $sql .= ' AND p.is_featured = 1';
 }
 if ($search !== '') {
-    $sql .= ' AND p.title LIKE ?';
+    $sql .= ' AND LOWER(p.title) LIKE LOWER(?)'; // recherche sans tenir compte des majuscules
     $params[] = '%' . $search . '%';
 }
 
-$sql .= ' GROUP BY p.id';
+$sql .= ' GROUP BY p.id, sc.name';
 $orders_by = [
     'new'        => 'p.id DESC',
     'price_asc'  => 'p.price ASC',
@@ -51,21 +58,29 @@ $products = $stmt->fetchAll();
 // Titre de la section
 if ($search !== '') {
     $section_title = 'Results for “' . $search . '”';
-} elseif ($sub !== '') {
-    $section_title = ucfirst($category) . ' · ' . $sub_categories[$sub];
+} elseif ($cur_sub) {
+    $section_title = $cat_name . ' · ' . $cur_sub['name'];
 } else {
-    $section_title = 'Featured for ' . ucfirst($category);
+    $section_title = $cat_name !== '' ? 'Featured for ' . $cat_name : 'Our collection';
 }
 
-$page_title      = ucfirst($category) . ' — Fashion Store';
+// Textes du bandeau : Men / Women ont les leurs, les nouvelles catégories un texte général
+$hero = [
+    'men'   => ['Men collection', 'Effortless everyday style'],
+    'women' => ['Women collection', 'Elegance in every detail'],
+][$category] ?? [$cat_name !== '' ? $cat_name . ' collection' : 'Fashion Store', 'New pieces, chosen for you'];
+
+$cat_link = 'home.php?category=' . rawurlencode($category);
+
+$page_title      = ($cat_name !== '' ? $cat_name : 'Shop') . ' — Fashion Store';
 $active_category = $category;
 require 'includes/header.php';
 ?>
 
-<section class="hero hero-<?= e($category) ?>">
+<section class="hero hero-<?= $category === 'women' ? 'women' : 'default' ?>">
     <div class="hero-inner">
-        <p class="hero-kicker"><?= $category === 'men' ? 'Men collection' : 'Women collection' ?></p>
-        <h1 class="hero-title"><?= $category === 'men' ? 'Effortless everyday style' : 'Elegance in every detail' ?></h1>
+        <p class="hero-kicker"><?= e($hero[0]) ?></p>
+        <h1 class="hero-title"><?= e($hero[1]) ?></h1>
         <p class="hero-text">Premium pieces, delivered to your wilaya. Pay cash on delivery.</p>
     </div>
 </section>
@@ -74,9 +89,9 @@ require 'includes/header.php';
 
     <div class="toolbar">
         <nav class="chips" aria-label="Sub categories">
-            <a href="?category=<?= e($category) ?>" class="chip <?= $sub === '' && $search === '' ? 'active' : '' ?>">Featured</a>
-            <?php foreach ($sub_categories as $slug => $label): ?>
-                <a href="?category=<?= e($category) ?>&sub=<?= $slug ?>" class="chip <?= $sub === $slug ? 'active' : '' ?>"><?= $label ?></a>
+            <a href="<?= e($cat_link) ?>" class="chip <?= $sub === '' && $search === '' ? 'active' : '' ?>">Featured</a>
+            <?php foreach ($cur['subs'] ?? [] as $s): $s_slug = cat_slug($s['name']); ?>
+                <a href="<?= e($cat_link . '&sub=' . rawurlencode($s_slug)) ?>" class="chip <?= $sub === $s_slug ? 'active' : '' ?>"><?= e($s['name']) ?></a>
             <?php endforeach; ?>
         </nav>
 
@@ -106,7 +121,7 @@ require 'includes/header.php';
             ?>
                 <a href="product.php?id=<?= (int) $p['id'] ?>" class="product-card <?= $is_out ? 'is-out' : '' ?>">
                     <div class="product-media">
-                        <img src="assets/images/<?= e($p['image']) ?>" alt="<?= e($p['title']) ?>" loading="lazy">
+                        <img src="<?= e(photo_url($p['image'])) ?>" alt="<?= e($p['title']) ?>" loading="lazy">
                         <?php if ($is_out): ?>
                             <span class="badge badge-dark">Sold out</span>
                         <?php elseif ($is_low): ?>
@@ -128,7 +143,7 @@ require 'includes/header.php';
             <div class="empty-icon">🧥</div>
             <h3>No products here yet</h3>
             <p>Try another category or clear your search.</p>
-            <a href="?category=<?= e($category) ?>" class="btn btn-primary">See featured products</a>
+            <a href="<?= e($cat_link) ?>" class="btn btn-primary">See featured products</a>
         </div>
     <?php endif; ?>
 </main>

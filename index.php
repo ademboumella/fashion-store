@@ -1,4 +1,8 @@
-<?php require_once 'config/config.php'; ?>
+<?php
+require_once 'includes/bootstrap.php';
+// Un bouton par catégorie (gérées dans admin > Categories), 4 au maximum
+$splash_cats = array_slice(load_categories($pdo), 0, 4);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -21,8 +25,12 @@
             <h1 class="splash-logo">FASHION STORE</h1>
             <p class="splash-text">Refresh your look</p>
             <div class="splash-actions">
-                <a href="home.php?category=men" class="btn btn-primary btn-lg">Shop Men</a>
-                <a href="home.php?category=women" class="btn btn-light btn-lg">Shop Women</a>
+                <?php foreach ($splash_cats as $i => $c): ?>
+                    <a href="home.php?category=<?= e(rawurlencode(cat_slug($c['name']))) ?>" class="btn <?= $i === 0 ? 'btn-primary' : 'btn-light' ?> btn-lg">Shop <?= e($c['name']) ?></a>
+                <?php endforeach; ?>
+                <?php if (!$splash_cats): ?>
+                    <a href="home.php" class="btn btn-primary btn-lg">Enter the shop</a>
+                <?php endif; ?>
             </div>
         </div>
     </div>

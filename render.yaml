@@ -1,17 +1,20 @@
 # Hébergement gratuit sur Render (https://render.com) en « Blueprint ».
-# Plan gratuit : le site s'endort après ~15 min sans visite (réveil en ~1 min)
-# et les données ajoutées (commandes, nouveaux produits, photos) sont remises à zéro
-# à chaque redémarrage. Les 11 produits de départ reviennent toujours.
+# Les données (commandes, produits, photos ajoutées) sont dans la base PostgreSQL
+# gratuite de Supabase (DATABASE_URL) : elles restent même quand Render redémarre.
+# Plan gratuit Render : sans visite pendant ~15 min le site s'endort ; une visite
+# automatique toutes les 10 minutes (pg_cron dans Supabase → /health.php) l'en empêche.
 services:
   - type: web
     name: fashion-store
     runtime: docker
     plan: free
     region: frankfurt          # la région Render la plus proche de l'Algérie
-    healthCheckPath: /home.php
+    healthCheckPath: /health.php
     autoDeploy: true
     envVars:
-      - key: ADMIN_USER        # nom de l'administrateur (demandé à la création)
+      - key: ADMIN_USER        # nom de l'administrateur
         sync: false
-      - key: ADMIN_PASS        # mot de passe admin, 8 caractères minimum (demandé à la création)
+      - key: ADMIN_PASS        # mot de passe admin, 8 caractères minimum
+        sync: false
+      - key: DATABASE_URL      # adresse de la base Supabase (postgresql://...), gardée secrète
         sync: false

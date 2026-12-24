@@ -28,7 +28,7 @@ admin_header('Order #' . $id, 'orders');
             <?php foreach ($items as $it): ?>
                 <li class="cart-row">
                     <div class="cart-thumb">
-                        <?php if ($it['image']): ?><img src="../assets/images/<?= e($it['image']) ?>" alt=""><?php endif; ?>
+                        <?php if ($it['image']): ?><img src="<?= e(photo_url($it['image'], '../')) ?>" alt=""><?php endif; ?>
                     </div>
                     <div class="cart-info">
                         <strong><?= e($it['product_title']) ?></strong>

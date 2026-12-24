@@ -30,7 +30,8 @@ $stmt = $pdo->prepare("SELECT id, title, price, image FROM products WHERE sub_ca
 $stmt->execute([$product['sub_id'], $product_id]);
 $related = $stmt->fetchAll();
 
-$cat_slug        = strtolower($product['cat_name']);
+$cat_slug        = cat_slug($product['cat_name']);
+$cat_link        = 'home.php?category=' . rawurlencode($cat_slug);
 $page_title      = $product['title'] . ' — Fashion Store';
 $active_category = $cat_slug;
 require 'includes/header.php';
@@ -38,16 +39,16 @@ require 'includes/header.php';
 
 <main class="container">
     <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="home.php?category=<?= e($cat_slug) ?>"><?= e($product['cat_name']) ?></a>
+        <a href="<?= e($cat_link) ?>"><?= e($product['cat_name']) ?></a>
         <span>/</span>
-        <a href="home.php?category=<?= e($cat_slug) ?>&sub=<?= e(strtolower($product['sub_name'])) ?>"><?= e($product['sub_name']) ?></a>
+        <a href="<?= e($cat_link . '&sub=' . rawurlencode(cat_slug($product['sub_name']))) ?>"><?= e($product['sub_name']) ?></a>
         <span>/</span>
         <span aria-current="page"><?= e($product['title']) ?></span>
     </nav>
 
     <div class="product-detail">
         <div class="detail-media">
-            <img src="assets/images/<?= e($product['image']) ?>" alt="<?= e($product['title']) ?>">
+            <img src="<?= e(photo_url($product['image'])) ?>" alt="<?= e($product['title']) ?>">
         </div>
 
         <div class="detail-info">
@@ -109,7 +110,7 @@ require 'includes/header.php';
             <div class="product-grid product-grid-sm">
                 <?php foreach ($related as $r): ?>
                     <a href="product.php?id=<?= (int) $r['id'] ?>" class="product-card">
-                        <div class="product-media"><img src="assets/images/<?= e($r['image']) ?>" alt="<?= e($r['title']) ?>" loading="lazy"></div>
+                        <div class="product-media"><img src="<?= e(photo_url($r['image'])) ?>" alt="<?= e($r['title']) ?>" loading="lazy"></div>
                         <div class="product-body">
                             <h3 class="product-name"><?= e($r['title']) ?></h3>
                             <p class="product-price"><?= money($r['price']) ?></p>

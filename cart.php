@@ -67,7 +67,7 @@ require 'includes/header.php';
                 <?php foreach ($cart_items as $it): ?>
                     <li class="cart-row">
                         <a href="product.php?id=<?= (int) $it['id'] ?>" class="cart-thumb">
-                            <img src="assets/images/<?= e($it['image']) ?>" alt="<?= e($it['title']) ?>">
+                            <img src="<?= e(photo_url($it['image'])) ?>" alt="<?= e($it['title']) ?>">
                         </a>
                         <div class="cart-info">
                             <a href="product.php?id=<?= (int) $it['id'] ?>" class="cart-name"><?= e($it['title']) ?></a>

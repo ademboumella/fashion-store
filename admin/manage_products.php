@@ -11,10 +11,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
     if ($prod) {
         // Les tailles sont supprimées en cascade ; les anciennes commandes gardent
         // le nom et le prix du produit (order_items.product_id devient NULL).
+        $pdo->beginTransaction();
         $pdo->prepare('DELETE FROM products WHERE id = ?')->execute([$p_id]);
-        if ($prod['image'] && is_file(UPLOAD_DIR . $prod['image'])) {
-            @unlink(UPLOAD_DIR . $prod['image']);
-        }
+        delete_photo($pdo, $prod['image']);
+        $pdo->commit();
         flash('success', '“' . $prod['title'] . '” deleted.');
     }
     redirect('manage_products.php');
@@ -24,19 +24,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
 $search = trim($_GET['q'] ?? '');
 $filter = $_GET['filter'] ?? '';
 
+// Liste "S:3,M:5,…" des tailles : string_agg en PostgreSQL, GROUP_CONCAT en SQLite
+$sizes_sql = db_driver() === 'pgsql'
+    ? "string_agg(ps.size || ':' || ps.quantity, ',')"
+    : "GROUP_CONCAT(ps.size || ':' || ps.quantity)";
 $sql = "SELECT p.*, c.name AS cat_name, sc.name AS sub_cat_name, COALESCE(SUM(ps.quantity),0) AS total_stock,
-               GROUP_CONCAT(ps.size || ':' || ps.quantity) AS sizes
+               $sizes_sql AS sizes
         FROM products p
         JOIN sub_categories sc ON p.sub_category_id = sc.id
         JOIN categories c ON sc.category_id = c.id
         LEFT JOIN product_sizes ps ON p.id = ps.product_id";
 $params = [];
 if ($search !== '') {
-    $sql .= ' WHERE p.title LIKE ?';
+    $sql .= ' WHERE LOWER(p.title) LIKE LOWER(?)';
     $params[] = "%$search%";
 }
-$sql .= ' GROUP BY p.id';
-if ($filter === 'out')      $sql .= ' HAVING total_stock = 0';
+$sql .= ' GROUP BY p.id, c.name, sc.name';
+if ($filter === 'out')      $sql .= ' HAVING COALESCE(SUM(ps.quantity),0) = 0';
 if ($filter === 'featured') $sql .= ' HAVING p.is_featured = 1';
 $sql .= ' ORDER BY p.id DESC';
 
@@ -67,7 +71,7 @@ admin_header('Products', 'products');
                 <tbody>
                 <?php foreach ($products as $p): ?>
                     <tr>
-                        <td><img src="../assets/images/<?= e($p['image']) ?>" alt="" class="table-thumb"></td>
+                        <td><img src="<?= e(photo_url($p['image'], '../')) ?>" alt="" class="table-thumb"></td>
                         <td><strong><?= e($p['title']) ?></strong></td>
                         <td><?= e($p['cat_name']) ?> · <?= e($p['sub_cat_name']) ?></td>
                         <td class="nowrap"><?= money($p['price']) ?></td>

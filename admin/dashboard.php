@@ -7,7 +7,7 @@ $new_orders   = (int) $pdo->query("SELECT COUNT(*) FROM orders WHERE status = 'N
 $revenue      = (int) $pdo->query("SELECT COALESCE(SUM(products_total),0) FROM orders WHERE status IN ('Confirmed','Shipped','Delivered')")->fetchColumn();
 $out_of_stock = (int) $pdo->query(
     "SELECT COUNT(*) FROM (SELECT p.id FROM products p LEFT JOIN product_sizes ps ON ps.product_id = p.id
-                           GROUP BY p.id HAVING COALESCE(SUM(ps.quantity),0) = 0)"
+                           GROUP BY p.id HAVING COALESCE(SUM(ps.quantity),0) = 0) AS empty_products"
 )->fetchColumn();
 
 // Tailles presque épuisées (1 à 3 pièces)

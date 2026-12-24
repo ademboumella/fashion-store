@@ -67,7 +67,10 @@ try {
 } catch (Throwable $e) {
     if ($pdo->inTransaction()) $pdo->rollBack();
     // Le stock ne peut pas devenir négatif (CHECK quantity >= 0)
-    $msg = str_contains($e->getMessage(), 'CHECK') ? 'Not enough stock to re-activate this order.' : $e->getMessage();
+    //  SQLite écrit « CHECK constraint failed », PostgreSQL « violates check constraint »
+    $msg = stripos($e->getMessage(), 'check constraint') !== false ? 'Not enough stock to re-activate this order.'
+         : error_text($e);
+    error_log('manage_order: ' . $e->getMessage());
     flash('error', $msg);
     redirect('order_view.php?id=' . $id);
 }

@@ -21,8 +21,9 @@ $count           = cart_count();
         <a href="home.php" class="logo">FASHION</a>
 
         <nav class="main-nav" aria-label="Categories">
-            <a href="home.php?category=men" class="nav-link <?= $active_category === 'men' ? 'active' : '' ?>">Men</a>
-            <a href="home.php?category=women" class="nav-link <?= $active_category === 'women' ? 'active' : '' ?>">Women</a>
+            <?php foreach (load_categories($pdo) as $nav_cat): $slug = cat_slug($nav_cat['name']); ?>
+                <a href="home.php?category=<?= e(rawurlencode($slug)) ?>" class="nav-link <?= $active_category === $slug ? 'active' : '' ?>"><?= e($nav_cat['name']) ?></a>
+            <?php endforeach; ?>
         </nav>
 
         <div class="header-actions">

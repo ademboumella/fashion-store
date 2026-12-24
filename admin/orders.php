@@ -15,7 +15,7 @@ if ($status !== '') {
     $params[] = $status;
 }
 if ($search !== '') {
-    $sql .= ' AND (o.customer_name LIKE ? OR o.phone LIKE ? OR o.id = ?)';
+    $sql .= ' AND (LOWER(o.customer_name) LIKE LOWER(?) OR o.phone LIKE ? OR o.id = ?)';
     array_push($params, "%$search%", "%$search%", (int) ltrim($search, '#'));
 }
 $sql .= ' ORDER BY o.order_date DESC, o.id DESC';

@@ -8,6 +8,9 @@ if (!empty($_SESSION['admin_logged_in'])) {
 $error = '';
 $username = '';
 
+// Premier passage : crée le compte admin avec ADMIN_USER / ADMIN_PASS (s'il n'existe pas encore)
+ensure_admin($pdo);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $username = trim($_POST['username'] ?? '');

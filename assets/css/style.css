@@ -141,7 +141,9 @@ textarea.input { resize: vertical; }
     border-bottom: 1px solid var(--line);
 }
 .header-inner { max-width: 1200px; margin: 0 auto; padding: 0 20px; height: var(--header-h); display: flex; align-items: center; gap: 24px; }
-.main-nav { display: flex; gap: 6px; flex: 1; justify-content: center; }
+.main-nav { display: flex; gap: 6px; flex: 1; justify-content: safe center; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.main-nav::-webkit-scrollbar { display: none; }
+.main-nav .nav-link { flex: none; white-space: nowrap; }
 .nav-link {
     padding: 8px 18px; border-radius: 999px; text-decoration: none;
     font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; color: var(--ink-2);
@@ -350,6 +352,19 @@ textarea.input { resize: vertical; }
 .admin-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; align-items: start; }
 .admin-grid-form { grid-template-columns: 1.6fr 1fr; }
 
+/* Page Categories */
+.admin-grid-cats { grid-template-columns: 2fr 1fr; }
+.cat-list { display: grid; gap: 16px; min-width: 0; }
+.cat-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cat-rename, .type-rename, .type-add { display: flex; gap: 8px; align-items: center; flex: 1 1 260px; min-width: 0; }
+.cat-rename .input, .type-rename .input, .type-add .input { flex: 1; min-width: 140px; }
+.cat-name-input { font-weight: 700; font-size: 1.05rem; }
+.type-list { list-style: none; display: grid; }
+.type-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
+.type-count { min-width: 80px; }
+.cat-new { position: sticky; top: 20px; }
+.btn[disabled] { cursor: not-allowed; }
+
 .table-wrap { overflow-x: auto; margin: 0 -24px; padding: 0 24px; }
 .table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .table th { text-align: left; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -397,7 +412,8 @@ textarea.input { resize: vertical; }
 
 /* ---------- 9. Tablette et mobile ---------- */
 @media (max-width: 960px) {
-    .product-detail, .checkout, .admin-grid, .admin-grid-form { grid-template-columns: 1fr; }
+    .product-detail, .checkout, .admin-grid, .admin-grid-form, .admin-grid-cats { grid-template-columns: 1fr; }
+    .cat-new { position: static; }
     .detail-media { position: static; max-width: 520px; }
     .stats { grid-template-columns: repeat(2, 1fr); }
     .admin-shell { grid-template-columns: 1fr; }
