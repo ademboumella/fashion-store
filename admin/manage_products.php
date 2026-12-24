@@ -1,0 +1,110 @@
+<?php
+require_once __DIR__ . '/_auth.php';
+
+// --- Suppression (en POST, avec jeton CSRF) ---------------------------------
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
+    csrf_check();
+    $p_id = (int) ($_POST['id'] ?? 0);
+    $stmt = $pdo->prepare('SELECT title, image FROM products WHERE id = ?');
+    $stmt->execute([$p_id]);
+    $prod = $stmt->fetch();
+    if ($prod) {
+        // Les tailles sont supprimées en cascade ; les anciennes commandes gardent
+        // le nom et le prix du produit (order_items.product_id devient NULL).
+        $pdo->prepare('DELETE FROM products WHERE id = ?')->execute([$p_id]);
+        if ($prod['image'] && is_file(UPLOAD_DIR . $prod['image'])) {
+            @unlink(UPLOAD_DIR . $prod['image']);
+        }
+        flash('success', '“' . $prod['title'] . '” deleted.');
+    }
+    redirect('manage_products.php');
+}
+
+// --- Liste --------------------------------------------------------------------
+$search = trim($_GET['q'] ?? '');
+$filter = $_GET['filter'] ?? '';
+
+$sql = "SELECT p.*, c.name AS cat_name, sc.name AS sub_cat_name, COALESCE(SUM(ps.quantity),0) AS total_stock,
+               GROUP_CONCAT(ps.size || ':' || ps.quantity) AS sizes
+        FROM products p
+        JOIN sub_categories sc ON p.sub_category_id = sc.id
+        JOIN categories c ON sc.category_id = c.id
+        LEFT JOIN product_sizes ps ON p.id = ps.product_id";
+$params = [];
+if ($search !== '') {
+    $sql .= ' WHERE p.title LIKE ?';
+    $params[] = "%$search%";
+}
+$sql .= ' GROUP BY p.id';
+if ($filter === 'out')      $sql .= ' HAVING total_stock = 0';
+if ($filter === 'featured') $sql .= ' HAVING p.is_featured = 1';
+$sql .= ' ORDER BY p.id DESC';
+
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+$products = $stmt->fetchAll();
+
+admin_header('Products', 'products');
+?>
+
+<section class="card">
+    <div class="toolbar">
+        <nav class="chips">
+            <a href="manage_products.php" class="chip <?= $filter === '' ? 'active' : '' ?>">All</a>
+            <a href="?filter=featured" class="chip <?= $filter === 'featured' ? 'active' : '' ?>">Featured</a>
+            <a href="?filter=out" class="chip <?= $filter === 'out' ? 'active' : '' ?>">Out of stock</a>
+        </nav>
+        <div class="filters">
+            <form method="GET"><input type="search" name="q" value="<?= e($search) ?>" class="input input-search" placeholder="Search products…"></form>
+            <a href="add_product.php" class="btn btn-primary">+ Add product</a>
+        </div>
+    </div>
+
+    <?php if ($products): ?>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Photo</th><th>Title</th><th>Category</th><th>Price</th><th>Stock per size</th><th>Featured</th><th></th></tr></thead>
+                <tbody>
+                <?php foreach ($products as $p): ?>
+                    <tr>
+                        <td><img src="../assets/images/<?= e($p['image']) ?>" alt="" class="table-thumb"></td>
+                        <td><strong><?= e($p['title']) ?></strong></td>
+                        <td><?= e($p['cat_name']) ?> · <?= e($p['sub_cat_name']) ?></td>
+                        <td class="nowrap"><?= money($p['price']) ?></td>
+                        <td>
+                            <?php if ((int) $p['total_stock'] === 0): ?>
+                                <span class="status status-cancelled">Out of stock</span>
+                            <?php else: ?>
+                                <div class="size-stock">
+                                    <?php foreach (explode(',', (string) $p['sizes']) as $pair):
+                                        [$sz, $q] = array_pad(explode(':', $pair), 2, 0); ?>
+                                        <span class="size-tag <?= (int) $q === 0 ? 'is-zero' : ((int) $q <= 3 ? 'is-low' : '') ?>"><?= e($sz) ?> <b><?= (int) $q ?></b></span>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php endif; ?>
+                        </td>
+                        <td><?= $p['is_featured'] ? '★' : '—' ?></td>
+                        <td class="nowrap">
+                            <a href="edit_product.php?id=<?= (int) $p['id'] ?>" class="btn btn-ghost btn-sm">Edit</a>
+                            <form method="POST" class="inline-form" data-confirm="Delete “<?= e($p['title']) ?>”? Its stock will be removed.">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
+                                <button class="btn btn-danger-ghost btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php else: ?>
+        <div class="empty-state empty-state-sm">
+            <div class="empty-icon">📦</div>
+            <h3>No products found</h3>
+            <a href="add_product.php" class="btn btn-primary">Add your first product</a>
+        </div>
+    <?php endif; ?>
+</section>
+
+<?php admin_footer(); ?>
