@@ -434,7 +434,9 @@ textarea.input { resize: vertical; }
     .cart-link span:not(.cart-badge) { display: none; }
     .admin-entry { display: none; }
     .hero-inner { padding: 32px 16px; }
-    .toolbar, .filters { flex-direction: column; align-items: stretch; }
+    /* nowrap : sinon la ligne prend la largeur de toutes les catégories et la page déborde sur le côté */
+    .toolbar, .filters { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+    .toolbar { min-width: 0; } /* dans une .card (grille), la barre ne doit pas élargir la carte */
     .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
     .chip { flex: none; }

@@ -27,4 +27,4 @@ const SIZES = ['S', 'M', 'L', 'XL'];
 const ORDER_STATUSES = ['New', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'];
 
 // Change ce numéro quand tu modifies le CSS/JS : le navigateur rechargera les fichiers
-const ASSET_VERSION = '3.1';
+const ASSET_VERSION = '3.1.2';
