@@ -22,19 +22,32 @@ $items = $pdo->prepare('SELECT * FROM order_items WHERE order_id = ?');
 $items->execute([$id]);
 $items = $items->fetchAll();
 
-/** Ajoute (+1) ou retire (-1) les pièces de la commande dans le stock. */
-function move_stock(PDO $pdo, array $items, int $direction): void
+/**
+ * Ajoute (+1) ou retire (-1) les pièces de la commande dans le stock (dans la couleur commandée et le total).
+ * Retourne les articles dont le stock n'a pas pu bouger : couleur renommée ou supprimée depuis la commande.
+ */
+function move_stock(PDO $pdo, array $items, int $direction): array
 {
-    $up = $pdo->prepare('UPDATE product_sizes SET quantity = quantity + ? WHERE product_id = ? AND size = ?');
+    $skipped = [];
     foreach ($items as $it) {
-        if ($it['product_id']) {
-            $up->execute([$direction * (int) $it['quantity'], $it['product_id'], $it['chosen_size']]);
+        if (!move_item_stock($pdo, $it, $direction)) {
+            $skipped[] = $it['product_title'];
         }
+    }
+    return array_values(array_unique($skipped));
+}
+
+/** Prévient l'admin pour chaque article dont le stock n'a pas changé. */
+function flash_skipped(array $titles): void
+{
+    foreach ($titles as $t) {
+        flash('error', 'Stock not changed for “' . $t . '”: its colors changed after this order. Please check its stock in Products.');
     }
 }
 
 try {
     $pdo->beginTransaction();
+    $skipped = [];
 
     if ($action === 'status') {
         $new = $_POST['status'] ?? '';
@@ -43,23 +56,25 @@ try {
         }
         $was_cancelled = $order['status'] === 'Cancelled';
         if (!$was_cancelled && $new === 'Cancelled') {
-            move_stock($pdo, $items, +1);       // annulation : on remet en stock
+            $skipped = move_stock($pdo, $items, +1);   // annulation : on remet en stock
         } elseif ($was_cancelled && $new !== 'Cancelled') {
-            move_stock($pdo, $items, -1);       // réactivation : on reprend le stock
+            $skipped = move_stock($pdo, $items, -1);   // réactivation : on reprend le stock
         }
         $pdo->prepare('UPDATE orders SET status = ? WHERE id = ?')->execute([$new, $id]);
         $pdo->commit();
         flash('success', "Order #$id is now $new.");
+        flash_skipped($skipped);
         redirect('order_view.php?id=' . $id);
     }
 
     if ($action === 'delete') {
         if ($order['status'] !== 'Cancelled' && $order['status'] !== 'Delivered') {
-            move_stock($pdo, $items, +1);       // commande pas livrée : les pièces reviennent
+            $skipped = move_stock($pdo, $items, +1);   // commande pas livrée : les pièces reviennent
         }
         $pdo->prepare('DELETE FROM orders WHERE id = ?')->execute([$id]); // order_items supprimés en cascade
         $pdo->commit();
         flash('success', "Order #$id deleted.");
+        flash_skipped($skipped);
         redirect('orders.php');
     }
 

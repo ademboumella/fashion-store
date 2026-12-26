@@ -9,7 +9,12 @@ if (!$order) {
     flash('error', 'Order not found.');
     redirect('orders.php');
 }
-$stmt = $pdo->prepare('SELECT oi.*, p.image FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ?');
+// La couleur est retrouvée par son nom (elle a pu être renommée ou supprimée depuis : son nom reste affiché)
+$stmt = $pdo->prepare('SELECT oi.*, p.image, pc.hex AS color_hex, pc.image AS color_image
+                       FROM order_items oi
+                       LEFT JOIN products p ON p.id = oi.product_id
+                       LEFT JOIN product_colors pc ON pc.product_id = oi.product_id AND pc.name = oi.chosen_color
+                       WHERE oi.order_id = ?');
 $stmt->execute([$id]);
 $items = $stmt->fetchAll();
 
@@ -28,11 +33,17 @@ admin_header('Order #' . $id, 'orders');
             <?php foreach ($items as $it): ?>
                 <li class="cart-row">
                     <div class="cart-thumb">
-                        <?php if ($it['image']): ?><img src="<?= e(photo_url($it['image'], '../')) ?>" alt=""><?php endif; ?>
+                        <?php $img = $it['color_image'] ?: $it['image']; if ($img): ?><img src="<?= e(photo_url($img, '../')) ?>" alt=""><?php endif; ?>
                     </div>
                     <div class="cart-info">
                         <strong><?= e($it['product_title']) ?></strong>
-                        <span class="muted">Size <span class="size-tag"><?= e($it['chosen_size']) ?></span> · <?= (int) $it['quantity'] ?> × <?= money($it['unit_price']) ?></span>
+                        <span class="muted cart-variant">
+                            <?php if ($it['chosen_color'] !== ''): ?>
+                                <?php if ($it['color_hex']): ?><span class="swatch" style="--swatch: <?= e($it['color_hex']) ?>"></span><?php endif; ?>
+                                <?= e($it['chosen_color']) ?> ·
+                            <?php endif; ?>
+                            Size <span class="size-tag"><?= e($it['chosen_size']) ?></span> · <?= (int) $it['quantity'] ?> × <?= money($it['unit_price']) ?>
+                        </span>
                         <?php if (!$it['product_id']): ?><span class="muted small">(product deleted)</span><?php endif; ?>
                     </div>
                     <strong class="cart-line-total"><?= money($it['unit_price'] * $it['quantity']) ?></strong>

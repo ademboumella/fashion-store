@@ -10,10 +10,18 @@ $out_of_stock = (int) $pdo->query(
                            GROUP BY p.id HAVING COALESCE(SUM(ps.quantity),0) = 0) AS empty_products"
 )->fetchColumn();
 
-// Tailles presque épuisées (1 à 3 pièces)
+// Tailles presque épuisées (1 à 3 pièces) : par taille pour un produit sans couleur,
+// par couleur ET taille pour un produit à couleurs (son total par taille n'est pas répété)
 $low_stock = $pdo->query(
-    "SELECT p.id, p.title, ps.size, ps.quantity FROM product_sizes ps JOIN products p ON p.id = ps.product_id
-     WHERE ps.quantity BETWEEN 1 AND 3 ORDER BY ps.quantity, p.title LIMIT 6"
+    "SELECT p.id, p.title, '' AS color, '' AS hex, ps.size, ps.quantity
+     FROM product_sizes ps JOIN products p ON p.id = ps.product_id
+     WHERE ps.quantity BETWEEN 1 AND 3
+       AND NOT EXISTS (SELECT 1 FROM product_colors pc WHERE pc.product_id = p.id)
+     UNION ALL
+     SELECT p.id, p.title, pc.name AS color, pc.hex AS hex, cs.size, cs.quantity
+     FROM color_stock cs JOIN product_colors pc ON pc.id = cs.color_id JOIN products p ON p.id = pc.product_id
+     WHERE cs.quantity BETWEEN 1 AND 3
+     ORDER BY quantity, title LIMIT 6"
 )->fetchAll();
 
 // Dernières commandes
@@ -71,6 +79,9 @@ admin_header('Dashboard', 'dashboard');
                 <?php foreach ($low_stock as $l): ?>
                     <li>
                         <a href="edit_product.php?id=<?= (int) $l['id'] ?>"><?= e($l['title']) ?></a>
+                        <?php if ($l['color'] !== ''): ?>
+                            <span class="low-color"><span class="swatch" style="--swatch: <?= e($l['hex']) ?>"></span> <?= e($l['color']) ?></span>
+                        <?php endif; ?>
                         <span class="size-tag"><?= e($l['size']) ?></span>
                         <span class="text-warn"><?= (int) $l['quantity'] ?> left</span>
                     </li>

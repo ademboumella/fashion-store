@@ -47,6 +47,48 @@ function colored_product(PDO $pdo): array
     return [$pid, $b, $g, $photo];
 }
 
+/**
+ * Commande faite directement en base comme la boutique la fait (le stock est retiré).
+ * $lines : [[id du produit, nom de la couleur ('' = sans couleur), taille, quantité], …]
+ */
+function make_order(PDO $pdo, array $lines, string $status = 'New'): int
+{
+    $oid = insert_id($pdo,
+        'INSERT INTO orders (customer_name, phone, wilaya, commune, address, shipping_type, shipping_cost, products_total, total_price, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        ['Client Test', '0550000000', '16', 'Test', '', 'desk', 0, 0, 0, $status]);
+    $add = $pdo->prepare('INSERT INTO order_items (order_id, product_id, product_title, chosen_size, chosen_color, quantity, unit_price)
+                          VALUES (?, ?, ?, ?, ?, ?, ?)');
+    $find = $pdo->prepare('SELECT id FROM product_colors WHERE product_id = ? AND name = ?');
+    foreach ($lines as [$pid, $color, $size, $qty]) {
+        $add->execute([$oid, $pid, product_fields($pdo, $pid)['title'], $size, $color, $qty, 1000]);
+        $find->execute([$pid, $color]);
+        $cid = (int) $find->fetchColumn();
+        $find->closeCursor();
+        move_stock_line($pdo, $pid, $cid, $size, -$qty);
+    }
+    return $oid;
+}
+
+/** Un bouton de la page d'une commande (statut, supprimer). La page écrit au journal l'erreur qu'elle affiche. */
+function order_action(int $oid, array $fields): array
+{
+    $page = cgi('GET', "admin/order_view.php?id=$oid");
+    $r = cgi_raw('POST', 'admin/manage_order.php', $fields + ['csrf' => csrf_of($page['body']), 'id' => $oid]);
+    foreach (array_filter(explode("\n", str_replace("\r", '', $r['stderr']))) as $line) {
+        if (!str_starts_with($line, 'manage_order: ')) {
+            throw new Exception('PHP wrote to stderr: ' . substr($line, 0, 400));
+        }
+    }
+    return $r;
+}
+
+/** Stock d'une couleur pour une taille. */
+function color_qty(PDO $pdo, int $colorId, string $size): int
+{
+    return qty($pdo, 'SELECT quantity FROM color_stock WHERE color_id = ? AND size = ?', [$colorId, $size]);
+}
+
 // ---------------------------------------------------------------- formulaire produit
 
 test('add product with two colors and photos', function () use ($pdo) {
@@ -147,6 +189,121 @@ test('delete product deletes the color photos', function () use ($pdo) {
     eq(qty($pdo, 'SELECT COUNT(*) FROM products WHERE id = ?', [$pid]), 0);
     eq(qty($pdo, 'SELECT COUNT(*) FROM product_colors WHERE product_id = ?', [$pid]), 0);
     eq(qty($pdo, 'SELECT COUNT(*) FROM photos WHERE name IN (?, ?)', [$photo, $main]), 0, 'product and color photos deleted');
+});
+
+// ---------------------------------------------------------------- commandes
+
+test('cancel puts the pieces back in the color, reactivate takes them again', function () use ($pdo) {
+    [$pid, $b] = colored_product($pdo);                  // Black M=2, Gray L=1
+    $oid = make_order($pdo, [[$pid, 'Black', 'M', 2]]);
+    eq([color_qty($pdo, $b, 'M'), sizes_of($pdo, $pid)['M']], [0, 0]);
+    $r = order_action($oid, ['action' => 'status', 'status' => 'Cancelled']);
+    eq([$r['status'], $r['location']], [302, "order_view.php?id=$oid"]);
+    eq(toasts(cgi('GET', "admin/order_view.php?id=$oid")['body']), ["success: Order #$oid is now Cancelled."]);
+    eq([color_qty($pdo, $b, 'M'), sizes_of($pdo, $pid)['M']], [2, 2], 'back in Black and in the total');
+    order_action($oid, ['action' => 'status', 'status' => 'Confirmed']);
+    eq(toasts(cgi('GET', "admin/order_view.php?id=$oid")['body']), ["success: Order #$oid is now Confirmed."]);
+    eq([color_qty($pdo, $b, 'M'), sizes_of($pdo, $pid)['M']], [0, 0], 'taken again');
+    // annulée, puis les pièces sont vendues à quelqu'un d'autre : la réactivation est refusée
+    order_action($oid, ['action' => 'status', 'status' => 'Cancelled']);
+    make_order($pdo, [[$pid, 'Black', 'M', 2]]);
+    order_action($oid, ['action' => 'status', 'status' => 'Confirmed']); // (la page lue pour le jeton a montré « Cancelled »)
+    eq(toasts(cgi('GET', "admin/order_view.php?id=$oid")['body']), ['error: Not enough stock to re-activate this order.']);
+    eq([color_qty($pdo, $b, 'M'), qty($pdo, 'SELECT COUNT(*) FROM orders WHERE id = ? AND status = ?', [$oid, 'Cancelled'])], [0, 1]);
+});
+
+test('deleting an undelivered order puts the pieces back', function () use ($pdo) {
+    [$pid, , $g] = colored_product($pdo);
+    $oid = make_order($pdo, [[$pid, 'Gray', 'L', 1]]);
+    eq(color_qty($pdo, $g, 'L'), 0);
+    $r = order_action($oid, ['action' => 'delete']);
+    eq([$r['status'], $r['location']], [302, 'orders.php']);
+    eq(toasts(cgi('GET', 'admin/orders.php')['body']), ["success: Order #$oid deleted."]);
+    eq([color_qty($pdo, $g, 'L'), sizes_of($pdo, $pid)['L']], [1, 1], 'Gray L back');
+    // commande livrée : les pièces sont chez la cliente, le stock ne bouge pas
+    $done = make_order($pdo, [[$pid, 'Gray', 'L', 1]], 'Delivered');
+    order_action($done, ['action' => 'delete']);
+    cgi('GET', 'admin/orders.php');
+    eq([color_qty($pdo, $g, 'L'), sizes_of($pdo, $pid)['L']], [0, 0]);
+});
+
+test('cancel after the color was renamed warns and changes nothing', function () use ($pdo) {
+    [$pid, $b] = colored_product($pdo);
+    $plain = make_product($pdo, ['M' => 4]);
+    $title = product_fields($pdo, $pid)['title'];
+    $oid = make_order($pdo, [[$pid, 'Black', 'M', 1], [$plain, '', 'M', 1]]);
+    $pdo->prepare('UPDATE product_colors SET name = ? WHERE id = ?')->execute(['Jet black', $b]);
+    order_action($oid, ['action' => 'status', 'status' => 'Cancelled']);
+    eq(toasts(cgi('GET', "admin/order_view.php?id=$oid")['body']), [
+        "success: Order #$oid is now Cancelled.",
+        "error: Stock not changed for “{$title}”: its colors changed after this order. Please check its stock in Products.",
+    ]);
+    eq([color_qty($pdo, $b, 'M'), sizes_of($pdo, $pid)['M']], [1, 1], 'colored line untouched');
+    eq(sizes_of($pdo, $plain)['M'], 4, 'plain line put back');
+});
+
+test('order view shows the color, its swatch and its photo', function () use ($pdo) {
+    [$pid, , $g, $photo] = colored_product($pdo);       // Black #111111 avec photo, Gray #888888 sans photo
+    $oid = make_order($pdo, [[$pid, 'Black', 'M', 1], [$pid, 'Gray', 'L', 1]]);
+    $line = function () use ($oid): array {
+        $x = dom(cgi('GET', "admin/order_view.php?id=$oid")['body']);
+        $out = [];
+        foreach ($x->query('//li[contains(@class,"cart-row")]') as $li) {
+            $sw  = $x->query('.//*[contains(@class,"swatch")]', $li)->item(0);
+            $img = $x->query('.//img', $li)->item(0);
+            $out[] = [
+                preg_replace('/\s+/u', ' ', trim($x->query('.//*[contains(@class,"muted")]', $li)->item(0)->textContent)),
+                $sw ? $sw->getAttribute('style') : null,
+                $img ? $img->getAttribute('src') : null,
+            ];
+        }
+        return $out;
+    };
+    $rows = $line();
+    eq([$rows[0][1], $rows[0][2]], ['--swatch: #111111', photo_url($photo, '../')], 'Black: swatch and its photo');
+    eq([$rows[1][1], $rows[1][2]], ['--swatch: #888888', photo_url('test.jpg', '../')], 'Gray: swatch, product photo');
+    ok(str_starts_with($rows[0][0], 'Black · Size M'), "Black line: {$rows[0][0]}");
+    // couleur supprimée depuis : son nom reste (il est dans la commande), sans pastille
+    $pdo->prepare('DELETE FROM product_colors WHERE id = ?')->execute([$g]);
+    $rows = $line();
+    ok(str_starts_with($rows[1][0], 'Gray · Size L'), "Gray line: {$rows[1][0]}");
+    eq([$rows[1][1], $rows[1][2]], [null, photo_url('test.jpg', '../')]);
+});
+
+// ---------------------------------------------------------------- tableau de bord et liste des produits
+
+test('dashboard low stock shows color and size', function () use ($pdo) {
+    // titres en « A… » : en tête de la liste (triée par quantité puis titre) malgré les autres tests
+    $pid = make_product($pdo, [], 'A low ' . uniq());
+    add_color($pdo, $pid, 'Black', ['S' => 1, 'M' => 9], '#111111');
+    add_color($pdo, $pid, 'Gray', ['M' => 9]);
+    sync_size_totals($pdo, $pid);                          // total S = 1 : ne doit PAS apparaître en plus
+    $plain = make_product($pdo, ['L' => 1, 'M' => 9], 'A plain ' . uniq());
+    $x = dom(cgi('GET', 'admin/dashboard.php')['body']);
+    $items = [];
+    foreach ($x->query('//ul[contains(@class,"low-list")]/li') as $li) {
+        $items[] = preg_replace('/\s+/u', ' ', trim($li->textContent));
+    }
+    $t = fn (int $id) => product_fields($pdo, $id)['title'];
+    eq(array_slice($items, 0, 2), [$t($pid) . ' Black S 1 left', $t($plain) . ' L 1 left']);
+    eq(count(array_filter($items, fn ($i) => str_starts_with($i, $t($pid)))), 1, 'one line for the colored product');
+    eq($x->query('//ul[contains(@class,"low-list")]/li[1]//*[contains(@class,"swatch")]')->item(0)->getAttribute('style'), '--swatch: #111111');
+});
+
+test('product list shows color dots', function () use ($pdo) {
+    [$pid] = colored_product($pdo);
+    $plain = make_product($pdo, ['M' => 1]);
+    $x = dom(cgi('GET', 'admin/manage_products.php')['body']);
+    $dots = function (int $id) use ($x): array {
+        $row = $x->query('//a[@href="edit_product.php?id=' . $id . '"]/ancestor::tr')->item(0);
+        $out = [];
+        foreach ($x->query('.//*[contains(@class,"product-colors")]//*[contains(@class,"swatch")]', $row) as $s) {
+            $out[] = $s->getAttribute('title');
+        }
+        return $out;
+    };
+    eq($dots($pid), ['Black', 'Gray']);
+    eq($dots($plain), []);
 });
 
 test('post too big shows a clear message', function () use ($pdo) {

@@ -53,6 +53,7 @@ $sql .= ' ORDER BY p.id DESC';
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $products = $stmt->fetchAll();
+$dots_by_product = colors_by_product($pdo, array_column($products, 'id')); // pastilles des couleurs
 
 admin_header('Products', 'products');
 ?>
@@ -78,7 +79,17 @@ admin_header('Products', 'products');
                 <?php foreach ($products as $p): ?>
                     <tr>
                         <td><img src="<?= e(photo_url($p['image'], '../')) ?>" alt="" class="table-thumb"></td>
-                        <td><strong><?= e($p['title']) ?></strong></td>
+                        <td>
+                            <strong><?= e($p['title']) ?></strong>
+                            <?php $dots = $dots_by_product[(int) $p['id']] ?? []; if ($dots): ?>
+                                <span class="product-colors" aria-label="<?= count($dots) ?> color<?= count($dots) === 1 ? '' : 's' ?>">
+                                    <?php foreach (array_slice($dots, 0, 5) as $d): ?>
+                                        <span class="swatch" style="--swatch: <?= e($d['hex']) ?>" title="<?= e($d['name']) ?>"></span>
+                                    <?php endforeach; ?>
+                                    <?php if (count($dots) > 5): ?><span class="more">+<?= count($dots) - 5 ?></span><?php endif; ?>
+                                </span>
+                            <?php endif; ?>
+                        </td>
                         <td><?= e($p['cat_name']) ?> · <?= e($p['sub_cat_name']) ?></td>
                         <td class="nowrap"><?= money($p['price']) ?></td>
                         <td>
