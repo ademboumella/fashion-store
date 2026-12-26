@@ -49,6 +49,27 @@ CREATE TABLE IF NOT EXISTS product_sizes (
     UNIQUE (product_id, size)
 );
 
+-- Couleurs d'un produit (facultatives) : nom, pastille #rrggbb, photo ('' = photo du produit).
+-- Avec des couleurs, product_sizes garde le TOTAL par taille (somme des couleurs).
+CREATE TABLE IF NOT EXISTS product_colors (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    name       TEXT    NOT NULL,
+    hex        TEXT    NOT NULL DEFAULT '#000000',
+    image      TEXT    NOT NULL DEFAULT '',
+    position   INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (product_id, name)
+);
+
+-- Stock par couleur et par taille
+CREATE TABLE IF NOT EXISTS color_stock (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    color_id INTEGER NOT NULL REFERENCES product_colors(id) ON DELETE CASCADE,
+    size     TEXT    NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 0 CHECK (quantity >= 0),
+    UNIQUE (color_id, size)
+);
+
 -- Commandes (une commande = un client + une livraison)
 CREATE TABLE IF NOT EXISTS orders (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -76,7 +97,8 @@ CREATE TABLE IF NOT EXISTS order_items (
     product_title TEXT    NOT NULL,
     chosen_size   TEXT    NOT NULL,
     quantity      INTEGER NOT NULL CHECK (quantity > 0),
-    unit_price    INTEGER NOT NULL
+    unit_price    INTEGER NOT NULL,
+    chosen_color  TEXT    NOT NULL DEFAULT '' -- couleur choisie ('' = produit sans couleur)
 );
 
 -- Photos ajoutées par l'admin (gardées dans la base, pas sur le disque)

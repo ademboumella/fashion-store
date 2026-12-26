@@ -7,6 +7,7 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/colors.php';
 
 /** Échappe un texte avant de l'afficher dans le HTML (protection XSS). */
 function e($value): string
@@ -72,12 +73,35 @@ function cart_count(): int
     return $n;
 }
 
-/** Stock disponible pour un produit et une taille. */
-function stock_for(PDO $pdo, int $productId, string $size): int
+/**
+ * Stock disponible pour un produit, une taille et, si le produit a des couleurs, une couleur.
+ * Produit à couleurs sans couleur choisie (ou couleur d'un autre produit) : 0.
+ */
+function stock_for(PDO $pdo, int $productId, string $size, int $colorId = 0): int
 {
+    if ($colorId > 0) {
+        $stmt = $pdo->prepare('SELECT cs.quantity FROM color_stock cs JOIN product_colors pc ON pc.id = cs.color_id
+                               WHERE pc.id = ? AND pc.product_id = ? AND cs.size = ?');
+        $stmt->execute([$colorId, $productId, $size]);
+        return (int) $stmt->fetchColumn();
+    }
+    if (product_has_colors($pdo, $productId)) {
+        return 0; // il faut choisir une couleur
+    }
     $stmt = $pdo->prepare('SELECT quantity FROM product_sizes WHERE product_id = ? AND size = ?');
     $stmt->execute([$productId, $size]);
     return (int) $stmt->fetchColumn();
+}
+
+/**
+ * Formulaire plus gros que post_max_size (par exemple beaucoup de photos d'un coup) :
+ * PHP ignore alors TOUT (champs et photos). On le détecte pour afficher un message clair
+ * au lieu de « Invalid form token ».
+ */
+function post_too_big(): bool
+{
+    return ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && empty($_POST) && empty($_FILES)
+        && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0;
 }
 
 /**

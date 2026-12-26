@@ -1,2 +1,5 @@
 .git
 data/*.db
+tests
+docs
+.superpowers
