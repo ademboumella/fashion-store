@@ -20,7 +20,7 @@ if (!empty($_POST['remove'])) {
 
 $item  = $_SESSION['cart'][$key];
 $qty   = max(1, (int) ($_POST['quantity'] ?? 1));
-$stock = stock_for($pdo, (int) $item['product_id'], $item['size']);
+$stock = stock_for($pdo, (int) $item['product_id'], $item['size'], (int) ($item['color_id'] ?? 0));
 
 if ($stock <= 0) {
     unset($_SESSION['cart'][$key]);

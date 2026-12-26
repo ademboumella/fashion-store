@@ -106,27 +106,67 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // 5. Page produit : la quantité max suit le stock de la taille choisie
-    document.querySelectorAll('input[name="size"]').forEach(function (radio) {
-        radio.addEventListener("change", function () {
-            const qty = document.getElementById("quantity");
-            const hint = document.getElementById("size-hint");
-            const stock = parseInt(radio.dataset.stock) || 1;
-            qty.max = Math.min(10, stock);
-            if (parseInt(qty.value) > qty.max) qty.value = qty.max;
-            if (hint) hint.textContent = "— " + radio.value + " selected";
-        });
-    });
+    // 5. Page produit : la quantité max suit le stock de la taille choisie ;
+    //    choisir une couleur montre sa photo et le stock de chaque taille DANS cette couleur
     const buyForm = document.getElementById("buy-form");
     if (buyForm) {
+        const qty = document.getElementById("quantity");
+        const sizeHint = document.getElementById("size-hint");
+        const colorHint = document.getElementById("color-hint");
+        const photo = document.querySelector(".detail-media img");
+        const sizeRadios = buyForm.querySelectorAll('input[name="size"]');
+
+        const followStock = function (stock) {
+            qty.max = Math.min(10, Math.max(1, stock));
+            if (parseInt(qty.value) > parseInt(qty.max)) qty.value = qty.max;
+        };
+        const shake = function (el) {
+            el.classList.remove("shake");
+            void el.offsetWidth;
+            el.classList.add("shake");
+        };
+
+        sizeRadios.forEach(function (radio) {
+            radio.addEventListener("change", function () {
+                followStock(parseInt(radio.dataset.stock) || 1);
+                if (sizeHint) sizeHint.textContent = "— " + radio.value + " selected";
+            });
+        });
+
+        buyForm.querySelectorAll('input[name="color_id"]').forEach(function (radio) {
+            radio.addEventListener("change", function () {
+                const stock = JSON.parse(radio.dataset.stock || "{}");
+                sizeRadios.forEach(function (size) {
+                    const n = stock[size.value] || 0;
+                    size.dataset.stock = n;
+                    size.disabled = n === 0;
+                    if (n === 0) size.checked = false;
+                    const small = buyForm.querySelector('label[for="' + size.id + '"] small');
+                    if (small) small.textContent = n === 0 ? "Out" : (n <= 3 ? n + " left" : "In stock");
+                });
+                const size = buyForm.querySelector('input[name="size"]:checked');
+                if (size) {
+                    followStock(parseInt(size.dataset.stock) || 1);
+                } else if (sizeHint) {
+                    sizeHint.textContent = "— choose your size";
+                }
+                if (colorHint) colorHint.textContent = "— " + radio.dataset.name;
+                if (photo && radio.dataset.image) photo.src = radio.dataset.image;
+            });
+        });
+
         buyForm.addEventListener("submit", function (e) {
+            const colorPicker = buyForm.querySelector(".color-picker");
+            if (colorPicker && !buyForm.querySelector('input[name="color_id"]:checked')) {
+                e.preventDefault();
+                shake(colorPicker);
+                if (colorHint) colorHint.textContent = "— please choose a color";
+                return;
+            }
             if (!buyForm.querySelector('input[name="size"]:checked')) {
                 e.preventDefault();
-                const picker = buyForm.querySelector(".size-picker");
-                picker.classList.remove("shake");
-                void picker.offsetWidth;
-                picker.classList.add("shake");
-                document.getElementById("size-hint").textContent = "— please choose a size";
+                shake(buyForm.querySelector(".size-picker"));
+                if (sizeHint) sizeHint.textContent = "— please choose a size";
             }
         });
     }

@@ -156,6 +156,55 @@ function toasts(string $html): array
     return array_map(fn ($x) => $x[1] . ': ' . html_entity_decode($x[2], ENT_QUOTES, 'UTF-8'), $m);
 }
 
+/** La page comme arbre HTML, pour y chercher des éléments avec XPath. */
+function dom(string $html): DOMXPath
+{
+    $doc  = new DOMDocument();
+    $prev = libxml_use_internal_errors(true); // balises HTML5 inconnues de libxml : sans importance ici
+    $doc->loadHTML('<?xml encoding="UTF-8">' . $html);
+    libxml_clear_errors();
+    libxml_use_internal_errors($prev);
+    return new DOMXPath($doc);
+}
+
+/** Les champs <input name="$name"> de la page : une liste d'attributs (['value' => '…', 'disabled' => '', …]). */
+function inputs(DOMXPath $x, string $name): array
+{
+    $out = [];
+    foreach ($x->query('//input[@name="' . $name . '"]') as $input) {
+        $attrs = [];
+        foreach ($input->attributes as $a) {
+            $attrs[$a->name] = $a->value;
+        }
+        $out[] = $attrs;
+    }
+    return $out;
+}
+
+/**
+ * Remplace la session du « navigateur » de test (pour simuler un panier d'avant une mise à jour).
+ * Format de session PHP « php » : nom|valeur_sérialisée, à la suite.
+ */
+function cgi_session_write(array $data): void
+{
+    $sid = $GLOBALS['__cookies'][session_name()] ?? '';
+    if (!preg_match('/^[A-Za-z0-9,-]+$/', $sid)) {
+        throw new Exception('no session cookie yet');
+    }
+    if (ini_get('session.serialize_handler') !== 'php') {
+        throw new Exception('unexpected session.serialize_handler');
+    }
+    $file = rtrim((string) ini_get('session.save_path'), '/\\') . DIRECTORY_SEPARATOR . 'sess_' . $sid;
+    if (!is_file($file)) {
+        throw new Exception("session file not found: $file");
+    }
+    $raw = '';
+    foreach ($data as $k => $v) {
+        $raw .= $k . '|' . serialize($v);
+    }
+    file_put_contents($file, $raw);
+}
+
 /** Se connecter à l'admin avec le compte de test (ADMIN_USER / ADMIN_PASS de la base de test). */
 function admin_login(): void
 {

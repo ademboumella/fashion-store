@@ -25,6 +25,22 @@ $stmt->execute([$product_id]);
 $sizes = $stmt->fetchAll();
 $total_stock = array_sum(array_column($sizes, 'quantity'));
 
+// Couleurs (facultatives) : chacune a son stock par taille. On propose d'abord la première couleur en stock ;
+// les tailles et la photo affichées sont les siennes (script.js les change quand le client choisit une autre couleur).
+$colors = product_colors($pdo, $product_id);
+$chosen = null;
+if ($colors) {
+    $total_stock = array_sum(array_column($colors, 'total'));
+    foreach ($colors as $c) {
+        if ($c['total'] > 0) { $chosen = $c; break; }
+    }
+    $sizes = [];
+    foreach (SIZES as $s) {
+        $sizes[] = ['size' => $s, 'quantity' => $chosen['stock'][$s] ?? 0];
+    }
+}
+$main_photo = $chosen && $chosen['image'] !== '' ? $chosen['image'] : $product['image'];
+
 // Produits similaires (même sous-catégorie)
 $stmt = $pdo->prepare("SELECT id, title, price, image FROM products WHERE sub_category_id = ? AND id <> ? ORDER BY RANDOM() LIMIT 4");
 $stmt->execute([$product['sub_id'], $product_id]);
@@ -48,7 +64,7 @@ require 'includes/header.php';
 
     <div class="product-detail">
         <div class="detail-media">
-            <img src="<?= e(photo_url($product['image'])) ?>" alt="<?= e($product['title']) ?>">
+            <img src="<?= e(photo_url($main_photo)) ?>" alt="<?= e($product['title']) ?>">
         </div>
 
         <div class="detail-info">
@@ -63,6 +79,28 @@ require 'includes/header.php';
                 <form action="add_to_cart.php" method="POST" class="buy-form" id="buy-form" novalidate>
                     <?= csrf_field() ?>
                     <input type="hidden" name="product_id" value="<?= (int) $product['id'] ?>">
+
+                    <?php if ($colors): ?>
+                        <fieldset class="field">
+                            <legend class="label">Color <span class="muted" id="color-hint">— <?= e($chosen['name']) ?></span></legend>
+                            <div class="color-picker">
+                                <?php foreach ($colors as $c):
+                                    $id  = 'color-' . $c['id'];
+                                    $out = $c['total'] <= 0;
+                                ?>
+                                    <input type="radio" name="color_id" value="<?= $c['id'] ?>" id="<?= $id ?>"
+                                           data-name="<?= e($c['name']) ?>" data-stock="<?= e(json_encode($c['stock'])) ?>"
+                                           data-image="<?= e(photo_url($c['image'] !== '' ? $c['image'] : $product['image'])) ?>"
+                                           <?= $out ? 'disabled' : '' ?> <?= $c['id'] === $chosen['id'] ? 'checked' : '' ?> required>
+                                    <label for="<?= $id ?>" class="color-option">
+                                        <span class="swatch" style="--swatch: <?= e($c['hex']) ?>"></span>
+                                        <span class="color-name"><?= e($c['name']) ?></span>
+                                        <?php if ($out): ?><small>Sold out</small><?php endif; ?>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        </fieldset>
+                    <?php endif; ?>
 
                     <fieldset class="field">
                         <legend class="label">Size <span class="muted" id="size-hint">— choose your size</span></legend>

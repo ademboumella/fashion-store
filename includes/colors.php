@@ -24,6 +24,18 @@ function clean_qty($value): int
     return max(0, min(99999, (int) $value));
 }
 
+/** Ce qui est choisi, pour les messages : "Black, size M" (avec une couleur) ou "size M". */
+function line_label(string $colorName, string $size): string
+{
+    return ($colorName !== '' ? $colorName . ', ' : '') . 'size ' . $size;
+}
+
+/** Première lettre en majuscule (début de phrase) : "size M is sold out" -> "Size M is sold out". */
+function sentence(string $text): string
+{
+    return mb_strtoupper(mb_substr($text, 0, 1)) . mb_substr($text, 1);
+}
+
 /** Clé d'un article du panier : "12_M" sans couleur (comme avant), "12_c5_M" avec la couleur 5. */
 function cart_key(int $productId, int $colorId, string $size): string
 {

@@ -55,6 +55,9 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $products = $stmt->fetchAll();
 
+// Pastilles des couleurs sous chaque produit (une seule requête pour toute la liste)
+$dots_by_product = colors_by_product($pdo, array_column($products, 'id'));
+
 // Titre de la section
 if ($search !== '') {
     $section_title = 'Results for “' . $search . '”';
@@ -134,6 +137,14 @@ require 'includes/header.php';
                         <span class="product-cat"><?= e($p['sub_name']) ?></span>
                         <h3 class="product-name"><?= e($p['title']) ?></h3>
                         <p class="product-price"><?= money($p['price']) ?></p>
+                        <?php $dots = $dots_by_product[(int) $p['id']] ?? []; if ($dots): ?>
+                            <span class="product-colors" aria-label="<?= count($dots) ?> color<?= count($dots) === 1 ? '' : 's' ?>">
+                                <?php foreach (array_slice($dots, 0, 5) as $d): ?>
+                                    <span class="swatch" style="--swatch: <?= e($d['hex']) ?>" title="<?= e($d['name']) ?>"></span>
+                                <?php endforeach; ?>
+                                <?php if (count($dots) > 5): ?><span class="more">+<?= count($dots) - 5 ?></span><?php endif; ?>
+                            </span>
+                        <?php endif; ?>
                     </div>
                 </a>
             <?php endforeach; ?>

@@ -14,6 +14,23 @@ foreach ($_SESSION['cart'] ?? [] as $key => $item) {
         unset($_SESSION['cart'][$key]);
         continue;
     }
+
+    // Couleur de l'article (les paniers d'avant les couleurs n'ont pas de color_id)
+    $color_id = (int) ($item['color_id'] ?? 0);
+    $color    = null;
+    if ($color_id > 0) {
+        $color = find_color($pdo, (int) $product['id'], $color_id);
+        if (!$color) {             // couleur supprimée entre-temps
+            unset($_SESSION['cart'][$key]);
+            flash('error', '“' . $product['title'] . '”: this color is no longer available, so it was removed from your cart.');
+            continue;
+        }
+    } elseif (product_has_colors($pdo, (int) $product['id'])) {
+        unset($_SESSION['cart'][$key]); // ajouté avant que le produit ait des couleurs : on ne sait pas laquelle
+        flash('info', '“' . $product['title'] . '” now comes in several colors. Please choose one and add it again.');
+        continue;
+    }
+
     $line_total = (int) $product['price'] * (int) $item['quantity'];
     $subtotal  += $line_total;
 
@@ -21,11 +38,12 @@ foreach ($_SESSION['cart'] ?? [] as $key => $item) {
         'key'      => $key,
         'id'       => $product['id'],
         'title'    => $product['title'],
-        'image'    => $product['image'],
+        'image'    => $color && $color['image'] !== '' ? $color['image'] : $product['image'],
+        'color'    => $color,
         'price'    => (int) $product['price'],
         'size'     => $item['size'],
         'quantity' => (int) $item['quantity'],
-        'stock'    => stock_for($pdo, (int) $product['id'], $item['size']),
+        'stock'    => stock_for($pdo, (int) $product['id'], $item['size'], $color_id),
         'total'    => $line_total,
     ];
 }
@@ -71,7 +89,13 @@ require 'includes/header.php';
                         </a>
                         <div class="cart-info">
                             <a href="product.php?id=<?= (int) $it['id'] ?>" class="cart-name"><?= e($it['title']) ?></a>
-                            <span class="muted">Size <strong><?= e($it['size']) ?></strong> · <?= money($it['price']) ?></span>
+                            <span class="muted cart-variant">
+                                <?php if ($it['color']): ?>
+                                    <span class="swatch" style="--swatch: <?= e($it['color']['hex']) ?>"></span>
+                                    <?= e($it['color']['name']) ?> ·
+                                <?php endif; ?>
+                                Size <strong><?= e($it['size']) ?></strong> · <?= money($it['price']) ?>
+                            </span>
                             <?php if ($it['quantity'] > $it['stock']): ?>
                                 <span class="text-danger small">Only <?= $it['stock'] ?> left in stock</span>
                             <?php endif; ?>

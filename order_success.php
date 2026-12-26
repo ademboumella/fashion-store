@@ -31,7 +31,7 @@ require 'includes/header.php';
         <ul class="cart-list cart-list-compact">
             <?php foreach ($items as $it): ?>
                 <li class="summary-line">
-                    <span><?= e($it['product_title']) ?> · <?= e($it['chosen_size']) ?> × <?= (int) $it['quantity'] ?></span>
+                    <span><?= e($it['product_title']) ?> · <?= $it['chosen_color'] !== '' ? e($it['chosen_color']) . ' · ' : '' ?><?= e($it['chosen_size']) ?> × <?= (int) $it['quantity'] ?></span>
                     <span><?= money($it['unit_price'] * $it['quantity']) ?></span>
                 </li>
             <?php endforeach; ?>

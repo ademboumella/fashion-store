@@ -47,13 +47,24 @@ try {
         if (!$product) {
             throw new RuntimeException('A product in your cart is no longer available.');
         }
+        // La couleur doit encore exister (elle a pu être supprimée depuis l'ajout au panier)
+        $color_id = (int) ($item['color_id'] ?? 0);
+        $color    = null;
+        if ($color_id > 0) {
+            $color = find_color($pdo, (int) $product['id'], $color_id);
+            if (!$color) {
+                throw new RuntimeException("A color of “{$product['title']}” is no longer available. Please check your cart.");
+            }
+        } elseif (product_has_colors($pdo, (int) $product['id'])) {
+            throw new RuntimeException("Please choose a color for “{$product['title']}”.");
+        }
         $qty   = (int) $item['quantity'];
-        $stock = stock_for($pdo, (int) $product['id'], $item['size']);
+        $stock = stock_for($pdo, (int) $product['id'], $item['size'], $color_id);
         if ($qty > $stock) {
-            throw new RuntimeException("Not enough stock for “{$product['title']}” size {$item['size']} (only $stock left).");
+            throw new RuntimeException("Not enough stock for “{$product['title']}” (" . line_label($color['name'] ?? '', $item['size']) . ") — only $stock left.");
         }
         $products_total += (int) $product['price'] * $qty;
-        $lines[] = [$product, $item['size'], $qty];
+        $lines[] = [$product, $color, $item['size'], $qty];
     }
 
     $order_id = insert_id($pdo,
@@ -65,12 +76,13 @@ try {
         ]
     );
 
-    $add_item = $pdo->prepare('INSERT INTO order_items (order_id, product_id, product_title, chosen_size, quantity, unit_price) VALUES (?, ?, ?, ?, ?, ?)');
-    $dec_stock = $pdo->prepare('UPDATE product_sizes SET quantity = quantity - ? WHERE product_id = ? AND size = ?');
+    $add_item = $pdo->prepare('INSERT INTO order_items (order_id, product_id, product_title, chosen_size, chosen_color, quantity, unit_price)
+                               VALUES (?, ?, ?, ?, ?, ?, ?)');
 
-    foreach ($lines as [$product, $size, $qty]) {
-        $add_item->execute([$order_id, $product['id'], $product['title'], $size, $qty, $product['price']]);
-        $dec_stock->execute([$qty, $product['id'], $size]);
+    foreach ($lines as [$product, $color, $size, $qty]) {
+        $add_item->execute([$order_id, $product['id'], $product['title'], $size, $color['name'] ?? '', $qty, $product['price']]);
+        // Retire les pièces de la couleur ET du total par taille ; un stock ne peut pas passer sous 0
+        move_stock_line($pdo, (int) $product['id'], $color ? $color['id'] : 0, $size, -$qty);
     }
 
     $pdo->commit();
