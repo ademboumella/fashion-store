@@ -1,6 +1,6 @@
 <?php
 // Mise en page commune de l'espace admin (menu latéral + en-tête).
-// À inclure APRÈS avoir défini $page_title et $active (dashboard|orders|products|add).
+// À inclure APRÈS avoir défini $page_title et $active (dashboard|orders|products|categories|delivery|add).
 function admin_header(string $page_title, string $active): void
 { ?>
 <!DOCTYPE html>
@@ -22,6 +22,7 @@ function admin_header(string $page_title, string $active): void
             <a href="orders.php" class="<?= $active === 'orders' ? 'active' : '' ?>">🧾 <span>Orders</span></a>
             <a href="manage_products.php" class="<?= $active === 'products' ? 'active' : '' ?>">📦 <span>Products</span></a>
             <a href="categories.php" class="<?= $active === 'categories' ? 'active' : '' ?>">🗂️ <span>Categories</span></a>
+            <a href="delivery.php" class="<?= $active === 'delivery' ? 'active' : '' ?>">🚚 <span>Delivery</span></a>
             <a href="add_product.php" class="<?= $active === 'add' ? 'active' : '' ?>">➕ <span>Add product</span></a>
         </nav>
         <div class="admin-sidebar-foot">

@@ -461,6 +461,15 @@ textarea.input { resize: vertical; }
 .color-remove { display: flex; align-items: center; gap: 8px; justify-self: start; color: var(--danger); font-size: .85rem; cursor: pointer; }
 .color-delete { justify-self: start; padding: 0; }
 
+/* Page Delivery : une ligne par wilaya (nom, prix stop desk, prix domicile), bouton collé en bas de l'écran */
+.delivery-form { display: grid; }
+.delivery-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px 150px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0eeea; }
+.delivery-head { padding-top: 0; border-bottom-color: var(--line); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.delivery-name { font-weight: 600; min-width: 0; }
+.delivery-price { display: grid; gap: 4px; min-width: 0; }
+.delivery-price .input { padding: 8px 10px; }
+.delivery-kind { display: none; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.delivery-save { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 0 -24px; padding: 14px 24px 2px; background: var(--surface); border-top: 1px solid var(--line); }
 /* ---------- 9. Tablette et mobile ---------- */
 @media (max-width: 960px) {
     .product-detail, .checkout, .admin-grid, .admin-grid-form, .admin-grid-cats { grid-template-columns: 1fr; }
@@ -501,6 +510,11 @@ textarea.input { resize: vertical; }
     .stock-inputs { grid-template-columns: repeat(2, 1fr); }
     .card { padding: 18px; }
     .table-wrap { margin: 0 -18px; padding: 0 18px; }
+    .delivery-head { display: none; }
+    .delivery-row { grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 12px 0; }
+    .delivery-name { grid-column: 1 / -1; }
+    .delivery-kind { display: block; }
+    .delivery-save { margin: 0 -18px; padding: 12px 18px 2px; }
     .cart-row { grid-template-columns: 60px 1fr; }
     .cart-thumb { width: 60px; }
     .cart-line-total { grid-column: 2; }
