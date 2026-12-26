@@ -97,6 +97,13 @@ CREATE TABLE fashion.photos (
     created_at TIMESTAMP(0) NOT NULL DEFAULT (now() AT TIME ZONE 'Africa/Algiers')
 );
 
+-- Prix de livraison par wilaya (Admin > Delivery) ; une wilaya sans ligne garde son prix par défaut
+CREATE TABLE fashion.delivery_prices (
+    wilaya     INTEGER PRIMARY KEY,
+    desk_price INTEGER NOT NULL CHECK (desk_price BETWEEN 0 AND 99999),
+    home_price INTEGER NOT NULL CHECK (home_price BETWEEN 0 AND 99999)
+);
+
 CREATE INDEX idx_products_sub  ON fashion.products(sub_category_id);
 CREATE INDEX idx_sizes_product ON fashion.product_sizes(product_id);
 CREATE INDEX idx_items_order   ON fashion.order_items(order_id);

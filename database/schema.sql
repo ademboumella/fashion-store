@@ -109,6 +109,14 @@ CREATE TABLE IF NOT EXISTS photos (
     created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
 
+-- Prix de livraison par wilaya (Admin > Delivery), en DZD ; 0 = livraison gratuite.
+-- Une wilaya sans ligne garde son prix par défaut (voir includes/delivery.php).
+CREATE TABLE IF NOT EXISTS delivery_prices (
+    wilaya      INTEGER PRIMARY KEY,
+    desk_price  INTEGER NOT NULL CHECK (desk_price BETWEEN 0 AND 99999),
+    home_price  INTEGER NOT NULL CHECK (home_price BETWEEN 0 AND 99999)
+);
+
 CREATE INDEX IF NOT EXISTS idx_products_sub   ON products(sub_category_id);
 CREATE INDEX IF NOT EXISTS idx_sizes_product  ON product_sizes(product_id);
 CREATE INDEX IF NOT EXISTS idx_items_order    ON order_items(order_id);

@@ -21,7 +21,7 @@ $errors = [];
 if (mb_strlen($data['fullname']) < 3)                       $errors[] = 'Please enter your full name.';
 if (!preg_match('/^0[5-7][0-9]{8}$/', $data['phone']))      $errors[] = 'Please enter a valid phone number (05/06/07 + 8 digits).';
 $wilaya_code = (int) $data['wilaya'];
-if ($wilaya_code < 1 || $wilaya_code > 58)                  $errors[] = 'Please choose your wilaya.';
+if (!isset(WILAYAS[$wilaya_code]))                          $errors[] = 'Please choose your wilaya.';
 if ($data['commune'] === '')                                $errors[] = 'Please choose your commune.';
 if ($data['shipping_type'] === 'home' && $data['address'] === '') $errors[] = 'Please enter your address for home delivery.';
 
@@ -31,7 +31,7 @@ if ($errors) {
     redirect('cart.php');
 }
 
-$shipping = shipping_cost($wilaya_code, $data['shipping_type']);
+$shipping = shipping_cost($pdo, $wilaya_code, $data['shipping_type']);
 
 try {
     // Transaction : soit TOUT est enregistré, soit RIEN (pas de commande à moitié)

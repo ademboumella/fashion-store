@@ -8,6 +8,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/colors.php';
+require_once __DIR__ . '/delivery.php';
 
 /** Échappe un texte avant de l'afficher dans le HTML (protection XSS). */
 function e($value): string
@@ -225,19 +226,6 @@ function delete_photo(PDO $pdo, ?string $name): void
     if ($name) {
         $pdo->prepare('DELETE FROM photos WHERE name = ?')->execute([$name]);
     }
-}
-
-/**
- * Prix de livraison selon la wilaya et le type (même règle que dans script.js).
- * Le serveur recalcule toujours le prix : on ne fait jamais confiance au navigateur.
- */
-function shipping_cost(int $wilaya, string $type): int
-{
-    $home = ($type === 'home');
-    if ($wilaya === 16) return $home ? 400 : 250;
-    if (in_array($wilaya, [9, 15, 35, 42], true)) return $home ? 500 : 350;
-    if (in_array($wilaya, [11, 33, 37, 45, 47, 52, 53, 56, 57, 58], true)) return $home ? 950 : 700;
-    return $home ? 700 : 450;
 }
 
 /** Classe CSS d'un badge de statut de commande. */
