@@ -9,11 +9,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
     $stmt->execute([$p_id]);
     $prod = $stmt->fetch();
     if ($prod) {
-        // Les tailles sont supprimées en cascade ; les anciennes commandes gardent
+        // Les tailles et les couleurs sont supprimées en cascade ; les anciennes commandes gardent
         // le nom et le prix du produit (order_items.product_id devient NULL).
+        $imgs = $pdo->prepare("SELECT image FROM product_colors WHERE product_id = ? AND image <> ''");
+        $imgs->execute([$p_id]);
+        $color_images = $imgs->fetchAll(PDO::FETCH_COLUMN);
         $pdo->beginTransaction();
         $pdo->prepare('DELETE FROM products WHERE id = ?')->execute([$p_id]);
         delete_photo($pdo, $prod['image']);
+        foreach ($color_images as $img) {
+            delete_photo($pdo, $img); // photos des couleurs
+        }
         $pdo->commit();
         flash('success', '“' . $prod['title'] . '” deleted.');
     }

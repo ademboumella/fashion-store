@@ -410,6 +410,27 @@ textarea.input { resize: vertical; }
 .upload img { width: 100%; height: 100%; object-fit: cover; }
 .upload-hint { font-size: 1rem; line-height: 2; }
 
+/* Couleurs d'un produit (formulaire admin) : une ligne par couleur */
+.colors-block { display: grid; gap: 10px; }
+.colors-block #add-color { justify-self: start; }
+.color-rows { display: grid; gap: 12px; }
+.color-rows:empty { display: none; }
+.color-row { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
+.color-row.is-removed { opacity: .55; background: #faf9f7; }
+.color-row.is-removed .color-row-main .input { text-decoration: line-through; }
+.color-row-main { display: flex; align-items: center; gap: 10px; }
+.color-row-main .input { flex: 1; min-width: 0; }
+.color-input { flex: none; width: 44px; height: 44px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
+.color-input::-webkit-color-swatch-wrapper { padding: 0; }
+.color-input::-webkit-color-swatch { border: 1px solid rgba(0, 0, 0, .12); border-radius: 7px; }
+.color-input::-moz-color-swatch { border: 1px solid rgba(0, 0, 0, .12); border-radius: 7px; }
+.color-photo { display: flex; align-items: center; gap: 10px; justify-self: start; cursor: pointer; color: var(--muted); font-size: .9rem; border-radius: 8px; }
+.color-photo:hover { color: var(--accent); }
+.color-photo:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.color-photo img { width: 48px; height: 64px; object-fit: cover; border-radius: 8px; }
+.color-remove { display: flex; align-items: center; gap: 8px; justify-self: start; color: var(--danger); font-size: .85rem; cursor: pointer; }
+.color-delete { justify-self: start; padding: 0; }
+
 /* ---------- 9. Tablette et mobile ---------- */
 @media (max-width: 960px) {
     .product-detail, .checkout, .admin-grid, .admin-grid-form, .admin-grid-cats { grid-template-columns: 1fr; }

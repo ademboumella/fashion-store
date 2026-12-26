@@ -36,15 +36,20 @@ function uniq(): string
     return bin2hex(random_bytes(4));
 }
 
-/** Crée une catégorie, un type et un produit avec ce stock par taille ; retourne l'id du produit. */
-function make_product(PDO $pdo, array $stock = [], string $title = ''): int
+/** Crée une catégorie et un type ; retourne l'id du type. */
+function make_sub(PDO $pdo): int
 {
     $u   = uniq();
     $cat = insert_id($pdo, 'INSERT INTO categories (name) VALUES (?)', ['Cat ' . $u]);
-    $sub = insert_id($pdo, 'INSERT INTO sub_categories (category_id, name) VALUES (?, ?)', [$cat, 'Type ' . $u]);
+    return insert_id($pdo, 'INSERT INTO sub_categories (category_id, name) VALUES (?, ?)', [$cat, 'Type ' . $u]);
+}
+
+/** Crée un type et un produit avec ce stock par taille ; retourne l'id du produit. */
+function make_product(PDO $pdo, array $stock = [], string $title = ''): int
+{
     $pid = insert_id($pdo,
         'INSERT INTO products (sub_category_id, title, description, price, image, is_featured) VALUES (?, ?, ?, ?, ?, ?)',
-        [$sub, $title !== '' ? $title : 'Product ' . $u, '', 1000, 'test.jpg', 1]);
+        [make_sub($pdo), $title !== '' ? $title : 'Product ' . uniq(), '', 1000, 'test.jpg', 1]);
     $add = $pdo->prepare('INSERT INTO product_sizes (product_id, size, quantity) VALUES (?, ?, ?)');
     foreach (SIZES as $s) {
         $add->execute([$pid, $s, (int) ($stock[$s] ?? 0)]);
@@ -71,6 +76,47 @@ function qty(PDO $pdo, string $sql, array $params = []): int
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
     return (int) $stmt->fetchColumn();
+}
+
+/** Vérifie que $fn lève une exception avec exactement ce message. */
+function throws(callable $fn, string $message): void
+{
+    try {
+        $fn();
+    } catch (Throwable $e) {
+        eq($e->getMessage(), $message, 'exception message');
+        return;
+    }
+    throw new Exception("expected an exception: $message");
+}
+
+/** Petite image PNG de test (créée une seule fois). */
+function png_path(): string
+{
+    static $file = null;
+    if ($file === null) {
+        $file = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'fashion-test-' . getmypid() . '.png';
+        $img = imagecreatetruecolor(30, 40);
+        imagefill($img, 0, 0, imagecolorallocate($img, 200, 30, 30));
+        imagepng($img, $file);
+        register_shutdown_function(function () use ($file) { @unlink($file); });
+    }
+    return $file;
+}
+
+/** Une photo « envoyée » comme dans $_FILES (copie neuve de l'image de test). */
+function png_upload(): array
+{
+    $tmp = tempnam(sys_get_temp_dir(), 'up');
+    copy(png_path(), $tmp);
+    register_shutdown_function(function () use ($tmp) { @unlink($tmp); });
+    return ['name' => 'photo.png', 'type' => 'image/png', 'tmp_name' => $tmp, 'error' => UPLOAD_ERR_OK, 'size' => filesize($tmp)];
+}
+
+/** Une photo pour cgi() (envoi multipart). */
+function png_file(string $name = 'photo.png'): array
+{
+    return ['name' => $name, 'type' => 'image/png', 'content' => file_get_contents(png_path())];
 }
 
 /** Stock total par taille d'un produit (table product_sizes), dans l'ordre S, M, L, XL. */

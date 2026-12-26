@@ -21,8 +21,13 @@ $rows->execute([$id]);
 foreach ($rows->fetchAll() as $r) {
     $stock[$r['size']] = (int) $r['quantity'];
 }
+$colors = color_rows_for_form($pdo, $id, null);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (post_too_big()) {
+        flash('error', 'The photos are too big all together (64 MB at most per save). Save with fewer new photos, then add the others.');
+        redirect('edit_product.php?id=' . $id);
+    }
     csrf_check();
     try {
         $data = read_product_form($pdo);
@@ -33,12 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare('UPDATE products SET sub_category_id = ?, title = ?, description = ?, price = ?, is_featured = ?, image = ? WHERE id = ?')
             ->execute([$data['sub_category_id'], $data['title'], $data['description'], $data['price'], $data['is_featured'], $image ?? $p['image'], $id]);
 
-        // INSERT ... ON CONFLICT : crée la taille si elle n'existait pas, sinon la met à jour
-        $up = $pdo->prepare('INSERT INTO product_sizes (product_id, size, quantity) VALUES (?, ?, ?)
-                             ON CONFLICT(product_id, size) DO UPDATE SET quantity = excluded.quantity');
-        foreach ($data['stock'] as $size => $qty) {
-            $up->execute([$id, $size, $qty]);
-        }
+        save_product_stock($pdo, $id, $data); // couleurs (photos, stock) puis total par taille
         if ($image) {
             delete_photo($pdo, $p['image']); // l'ancienne photo n'est plus utilisée
         }
@@ -52,10 +52,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         error_log('edit_product: ' . $e->getMessage());
         $p = array_merge($p, $_POST, ['is_featured' => isset($_POST['is_featured']) ? 1 : 0]);
         $stock = $data['stock'] ?? $stock;
+        $colors = color_rows_for_form($pdo, $id, is_array($_POST['colors'] ?? null) ? $_POST['colors'] : []);
     }
 }
 
 admin_header('Edit: ' . $p['title'], 'products');
 echo '<a href="manage_products.php" class="back-link">← All products</a>';
-render_product_form($p, $stock, true);
+render_product_form($p, $stock, true, $colors);
 admin_footer();

@@ -16,9 +16,11 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # Réglages PHP (taille des photos, fuseau horaire, sessions plus sûres)
+# post_max_size : tout le formulaire produit, avec une photo par couleur (10 Mo au plus chacune)
 RUN { \
       echo 'upload_max_filesize = 10M'; \
-      echo 'post_max_size = 12M'; \
+      echo 'post_max_size = 64M'; \
+      echo 'max_file_uploads = 60'; \
       echo 'memory_limit = 256M'; \
       echo 'date.timezone = Africa/Algiers'; \
       echo 'display_errors = Off'; \
