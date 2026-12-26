@@ -28,10 +28,30 @@ Rien de secret n'est dans ce dépôt.
   (T-Shirts, Dresses…). Une catégorie ou un type qui contient encore des produits ne peut pas être supprimé.
 - Le formulaire produit propose « Catégorie › Type » à partir de ces catégories.
 
+## Couleurs des produits
+- Facultatif : un produit peut avoir des couleurs. Chaque couleur a un nom, une pastille (#rrggbb),
+  une photo (sinon la photo du produit) et **son propre stock par taille** (S, M, L, XL).
+- La cliente choisit la couleur sur la page du produit : la photo et les tailles disponibles changent
+  avec la couleur. Le panier, la commande, le tableau de bord (stock faible) et la fiche commande
+  montrent la couleur choisie.
+- Le stock par taille du produit reste le total des couleurs. Annuler, réactiver ou supprimer une
+  commande remet ou reprend les pièces dans la bonne couleur.
+- Un produit sans couleur marche comme avant (stock par taille seulement).
+- Base en ligne : appliquer `database/migrations/2026-12-25-couleurs.sql` dans Supabase **avant**
+  de mettre ce code en ligne. Elle ne fait qu'ajouter (tables `product_colors` et `color_stock`,
+  colonne `order_items.chosen_color`) : aucune ligne existante n'est modifiée.
+
+## Tests
+`php tests/colors_test.php`, `php tests/colors_admin_test.php`, `php tests/colors_shop_test.php` :
+chaque test affiche PASS ou FAIL, la dernière ligne dit « ALL PASSED ». Ils utilisent une base SQLite
+neuve et temporaire ; avec `DATABASE_URL` et `TEST_PG_SCHEMA=<schéma contenant « test »>`, ils
+tournent sur une copie PostgreSQL (jamais sur le schéma `fashion` du site).
+
 ## Rester éveillé
 Le plan gratuit de Render endort le site après ~15 min sans visite. Une tâche `pg_cron` dans
 Supabase visite `/health.php` toutes les 10 minutes pour l'en empêcher.
 
 ## Mettre à jour le site en ligne
-Après un `git push` sur `main`, cliquer **Manual Deploy → Deploy latest commit** dans Render
-(le dépôt public est relié par son adresse, sans déploiement automatique).
+Un `git push` sur `main` met le site à jour tout seul : Render reconstruit et publie la nouvelle
+version en une minute environ. Si une mise à jour a besoin d'un changement de la base
+(`database/migrations/`), l'appliquer dans Supabase **avant** le `git push`.
