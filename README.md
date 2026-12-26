@@ -41,7 +41,20 @@ Rien de secret n'est dans ce dépôt.
   de mettre ce code en ligne. Elle ne fait qu'ajouter (tables `product_colors` et `color_stock`,
   colonne `order_items.chosen_color`) : aucune ligne existante n'est modifiée.
 
+## Prix de livraison
+- **Admin > Delivery** : prix stop desk et domicile de chaque wilaya, en DZD (0 = livraison gratuite).
+  « Save prices » enregistre tout d'un coup ; une seule valeur fausse et rien ne change.
+- Le panier montre le prix et le total dès que la cliente choisit sa wilaya ; le serveur recalcule
+  toujours le prix de la commande. Une commande déjà passée garde son prix.
+- Une wilaya sans prix enregistré garde le prix par défaut (`default_delivery_price()` dans
+  `includes/delivery.php`, les prix d'avant).
+- La liste des wilayas (numéros officiels, communes) est dans `includes/wilayas.php` : une wilaya
+  ajoutée là apparaît dans le panier, la commande et la page des prix.
+- Base en ligne : appliquer `database/migrations/2026-12-26-livraison.sql` dans Supabase **avant**
+  de mettre ce code en ligne. Elle ne fait qu'ajouter une table vide (`delivery_prices`).
+
 ## Tests
+`php tests/delivery_test.php`, `php tests/delivery_admin_test.php`, `php tests/delivery_shop_test.php`,
 `php tests/colors_test.php`, `php tests/colors_admin_test.php`, `php tests/colors_shop_test.php` :
 chaque test affiche PASS ou FAIL, la dernière ligne dit « ALL PASSED ». Ils utilisent une base SQLite
 neuve et temporaire ; avec `DATABASE_URL` et `TEST_PG_SCHEMA=<schéma contenant « test »>`, ils

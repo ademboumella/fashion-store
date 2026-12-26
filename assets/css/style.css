@@ -515,6 +515,8 @@ textarea.input { resize: vertical; }
     .delivery-name { grid-column: 1 / -1; }
     .delivery-kind { display: block; }
     .delivery-save { margin: 0 -18px; padding: 12px 18px 2px; }
+    .delivery-save .muted { display: none; } /* barre plus basse : la liste reste visible */
+    .delivery-save .btn { width: 100%; }
     .cart-row { grid-template-columns: 60px 1fr; }
     .cart-thumb { width: 60px; }
     .cart-line-total { grid-column: 2; }
