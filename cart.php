@@ -52,6 +52,10 @@ foreach ($_SESSION['cart'] ?? [] as $key => $item) {
 $old = $_SESSION['checkout_old'] ?? [];
 unset($_SESSION['checkout_old']);
 
+// Liste des wilayas du formulaire : chacune porte ses prix de livraison et ses communes (lus par script.js)
+$delivery   = delivery_prices($pdo);
+$old_wilaya = (int) ($old['wilaya'] ?? 0);
+
 $page_title = 'Your cart — ' . STORE_NAME;
 require 'includes/header.php';
 ?>
@@ -150,8 +154,11 @@ require 'includes/header.php';
                 <div class="grid-2">
                     <div class="field">
                         <label class="label" for="wilaya">Wilaya</label>
-                        <select id="wilaya" name="wilaya" class="input" required data-old="<?= e($old['wilaya'] ?? '') ?>">
-                            <option value="">Loading…</option>
+                        <select id="wilaya" name="wilaya" class="input" required>
+                            <option value="">Select wilaya</option>
+                            <?php foreach (WILAYAS as $code => $w): ?>
+                                <option value="<?= sprintf('%02d', $code) ?>" data-desk="<?= $delivery[$code]['desk'] ?>" data-home="<?= $delivery[$code]['home'] ?>" data-communes="<?= e(json_encode($w['communes'], JSON_UNESCAPED_UNICODE)) ?>"<?= $code === $old_wilaya ? ' selected' : '' ?>><?= e(wilaya_label($code)) ?></option>
+                            <?php endforeach; ?>
                         </select>
                         <small class="field-error"></small>
                     </div>

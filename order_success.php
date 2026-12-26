@@ -37,7 +37,7 @@ require 'includes/header.php';
             <?php endforeach; ?>
         </ul>
         <div class="summary">
-            <div class="summary-line"><span>Delivery (<?= $order['shipping_type'] === 'home' ? 'home' : 'stop desk' ?>)</span><span><?= money($order['shipping_cost']) ?></span></div>
+            <div class="summary-line"><span>Delivery (<?= $order['shipping_type'] === 'home' ? 'home' : 'stop desk' ?>)</span><span><?= (int) $order['shipping_cost'] === 0 ? 'Free' : money($order['shipping_cost']) ?></span></div>
             <div class="summary-line summary-total"><span>Total to pay</span><span><?= money($order['total_price']) ?></span></div>
         </div>
 
