@@ -35,12 +35,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin login — Fashion</title>
+    <title>Admin login — <?= e(STORE_NAME) ?></title>
+    <link rel="icon" href="../favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
     <link rel="stylesheet" href="../assets/css/style.css?v=<?= ASSET_VERSION ?>">
 </head>
 <body class="login-body">
     <div class="login-card">
-        <span class="logo">FASHION</span>
+        <span class="logo logo-mark"><img src="../assets/brand/logo-mark.png?v=<?= ASSET_VERSION ?>" alt="<?= e(STORE_NAME) ?>" width="64" height="64"></span>
         <h1 class="login-title">Admin sign in</h1>
         <p class="muted">Manage products, stock and orders.</p>
 

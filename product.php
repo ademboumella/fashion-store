@@ -48,7 +48,7 @@ $related = $stmt->fetchAll();
 
 $cat_slug        = cat_slug($product['cat_name']);
 $cat_link        = 'home.php?category=' . rawurlencode($cat_slug);
-$page_title      = $product['title'] . ' — Fashion Store';
+$page_title      = $product['title'] . ' — ' . STORE_NAME;
 $active_category = $cat_slug;
 require 'includes/header.php';
 ?>

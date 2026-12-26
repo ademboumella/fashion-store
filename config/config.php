@@ -4,7 +4,7 @@
 // ============================================================
 
 // Nom de la boutique (affiché dans les titres)
-const STORE_NAME = 'FASHION STORE';
+const STORE_NAME = 'Fashion with Adem';
 
 // Fichier de la base SQLite (créé automatiquement s'il n'existe pas)
 // FASHION_DB_PATH permet de le déplacer (utile pour la version application).
@@ -27,4 +27,4 @@ const SIZES = ['S', 'M', 'L', 'XL'];
 const ORDER_STATUSES = ['New', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'];
 
 // Change ce numéro quand tu modifies le CSS/JS : le navigateur rechargera les fichiers
-const ASSET_VERSION = '3.2';
+const ASSET_VERSION = '3.3';

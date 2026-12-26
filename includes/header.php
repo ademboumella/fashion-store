@@ -12,13 +12,15 @@ $count           = cart_count();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#111111">
     <title><?= e($page_title) ?></title>
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
     <link rel="stylesheet" href="assets/css/style.css?v=<?= ASSET_VERSION ?>">
 </head>
 <body class="shop">
 
 <header class="site-header">
     <div class="header-inner">
-        <a href="home.php" class="logo">FASHION</a>
+        <a href="home.php" class="logo logo-mark"><img src="assets/brand/logo-mark.png?v=<?= ASSET_VERSION ?>" alt="<?= e(STORE_NAME) ?>" width="46" height="46"></a>
 
         <nav class="main-nav" aria-label="Categories">
             <?php foreach (load_categories($pdo) as $nav_cat): $slug = cat_slug($nav_cat['name']); ?>

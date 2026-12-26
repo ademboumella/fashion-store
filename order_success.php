@@ -12,7 +12,7 @@ $stmt = $pdo->prepare('SELECT * FROM order_items WHERE order_id = ?');
 $stmt->execute([$order_id]);
 $items = $stmt->fetchAll();
 
-$page_title = 'Order confirmed — Fashion Store';
+$page_title = 'Order confirmed — ' . STORE_NAME;
 require 'includes/header.php';
 ?>
 

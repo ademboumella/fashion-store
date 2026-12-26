@@ -64,6 +64,13 @@ button { font: inherit; cursor: pointer; }
 .logo small { font-size: .65rem; letter-spacing: .15em; color: var(--accent); font-weight: 700; margin-left: 4px; }
 .logo-sm { font-size: 1.1rem; }
 .logo-light { color: #fff; }
+/* Logo image : disque FA (en-tête, admin, connexion) et logo complet (pied de page, accueil) */
+.logo-mark { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; letter-spacing: normal; }
+.logo-mark img { width: 46px; height: 46px; border-radius: 50%; }
+.admin-sidebar .logo-mark img { width: 38px; height: 38px; }
+.login-card .logo-mark { justify-self: start; }
+.login-card .logo-mark img { width: 64px; height: 64px; }
+.footer-logo { width: 170px; height: auto; }
 
 /* ---------- 3. Boutons et champs ---------- */
 .btn {
@@ -166,7 +173,7 @@ textarea.input { resize: vertical; }
 .site-footer .logo { color: #fff; }
 .footer-inner { max-width: 1200px; margin: 0 auto; padding: 40px 20px 20px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
 .footer-inner p { margin-top: 8px; }
-.footer-perks { list-style: none; display: grid; gap: 6px; }
+.footer-perks { list-style: none; display: grid; gap: 6px; align-content: center; }
 .footer-copy { text-align: center; padding: 16px; border-top: 1px solid #2a2a2a; font-size: .8rem; color: #8a8a8a; }
 
 /* ---------- 5. Écran d'accueil (index.php) ---------- */
@@ -177,6 +184,7 @@ textarea.input { resize: vertical; }
 .splash-content { position: relative; animation: fadeUp 1.2s ease-out; }
 .splash-kicker { text-transform: uppercase; letter-spacing: .3em; font-size: .8rem; opacity: .85; }
 .splash-logo { font-size: clamp(2.4rem, 8vw, 5rem); font-weight: 800; letter-spacing: .18em; margin: 10px 0; }
+.splash-logo img { width: clamp(200px, 60vw, 300px); height: auto; margin: 6px auto 4px; filter: drop-shadow(0 2px 14px rgba(0,0,0,.55)); }
 .splash-text { text-transform: uppercase; letter-spacing: .3em; opacity: .9; margin-bottom: 36px; }
 .splash-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .splash .btn-primary { background: var(--accent); }
@@ -471,6 +479,7 @@ textarea.input { resize: vertical; }
     .container { padding: 20px 16px 48px; }
     .header-inner { gap: 6px; padding: 0 12px; }
     .logo { font-size: 1.05rem; letter-spacing: .15em; }
+    .logo-mark img { width: 40px; height: 40px; }
     .main-nav { gap: 2px; min-width: 0; }
     .nav-link { padding: 6px 10px; font-size: .75rem; }
     .cart-link { padding: 8px; }

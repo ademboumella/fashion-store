@@ -9,12 +9,14 @@ function admin_header(string $page_title, string $active): void
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($page_title) ?> — Fashion Admin</title>
+    <link rel="icon" href="../favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="../assets/brand/apple-touch-icon.png">
     <link rel="stylesheet" href="../assets/css/style.css?v=<?= ASSET_VERSION ?>">
 </head>
 <body class="admin">
 <div class="admin-shell">
     <aside class="admin-sidebar">
-        <a href="dashboard.php" class="logo logo-light">FASHION <small>Admin</small></a>
+        <a href="dashboard.php" class="logo logo-light logo-mark"><img src="../assets/brand/logo-mark.png?v=<?= ASSET_VERSION ?>" alt="<?= e(STORE_NAME) ?>" width="38" height="38"> <small>Admin</small></a>
         <nav class="admin-nav">
             <a href="dashboard.php" class="<?= $active === 'dashboard' ? 'active' : '' ?>">📊 <span>Dashboard</span></a>
             <a href="orders.php" class="<?= $active === 'orders' ? 'active' : '' ?>">🧾 <span>Orders</span></a>

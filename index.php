@@ -9,7 +9,9 @@ $splash_cats = array_slice(load_categories($pdo), 0, 4);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#111111">
-    <title>Welcome to Fashion Store</title>
+    <title>Welcome to <?= e(STORE_NAME) ?></title>
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
     <link rel="stylesheet" href="assets/css/style.css?v=<?= ASSET_VERSION ?>">
 </head>
 <body class="splash-body">
@@ -22,7 +24,7 @@ $splash_cats = array_slice(load_categories($pdo), 0, 4);
 
         <div class="splash-content">
             <p class="splash-kicker">New season collection</p>
-            <h1 class="splash-logo">FASHION STORE</h1>
+            <h1 class="splash-logo"><img src="assets/brand/logo-full.webp?v=<?= ASSET_VERSION ?>" alt="<?= e(STORE_NAME) ?>" width="300" height="282"></h1>
             <p class="splash-text">Refresh your look</p>
             <div class="splash-actions">
                 <?php foreach ($splash_cats as $i => $c): ?>

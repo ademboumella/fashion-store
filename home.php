@@ -71,11 +71,11 @@ if ($search !== '') {
 $hero = [
     'men'   => ['Men collection', 'Effortless everyday style'],
     'women' => ['Women collection', 'Elegance in every detail'],
-][$category] ?? [$cat_name !== '' ? $cat_name . ' collection' : 'Fashion Store', 'New pieces, chosen for you'];
+][$category] ?? [$cat_name !== '' ? $cat_name . ' collection' : STORE_NAME, 'New pieces, chosen for you'];
 
 $cat_link = 'home.php?category=' . rawurlencode($category);
 
-$page_title      = ($cat_name !== '' ? $cat_name : 'Shop') . ' — Fashion Store';
+$page_title      = ($cat_name !== '' ? $cat_name : 'Shop') . ' — ' . STORE_NAME;
 $active_category = $category;
 require 'includes/header.php';
 ?>

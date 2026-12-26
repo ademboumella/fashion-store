@@ -52,7 +52,7 @@ foreach ($_SESSION['cart'] ?? [] as $key => $item) {
 $old = $_SESSION['checkout_old'] ?? [];
 unset($_SESSION['checkout_old']);
 
-$page_title = 'Your cart — Fashion Store';
+$page_title = 'Your cart — ' . STORE_NAME;
 require 'includes/header.php';
 ?>
 
